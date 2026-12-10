@@ -71,6 +71,8 @@ public sealed class LaunchpadEntry : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
         }
     }
+
+    public static LaunchpadEntry FromApp(LaunchpadItem item) => new()
     {
         Kind = LaunchpadEntryKind.App,
         Name = item.Name,
