@@ -1,5 +1,11 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using DockSprig.Core;
 using Windows.Media.Control;
+using Windows.Storage.Streams;
 
 namespace DockSprig.Services;
 
@@ -19,6 +25,9 @@ public sealed class MediaSnapshot
 
     /// <summary>左侧那个应用图标，取不到就是 null（界面退回音符字形）。</summary>
     public ImageSource? Icon { get; init; }
+
+    /// <summary>SMTC 专辑封面缩略图，取不到时为 null（界面退回应用图标）。</summary>
+    public ImageSource? Thumbnail { get; init; }
 
     /// <summary>用来判断「内容有没有变」，避免每轮轮询都刷一遍界面。</summary>
     public string Key =>
@@ -42,6 +51,9 @@ public sealed class MediaSessionService : IDisposable
 
     private readonly SemaphoreSlim _wake = new(0, 1);
     private readonly Dictionary<string, ImageSource?> _iconCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private string? _lastTrackKey;
+    private ImageSource? _lastThumbnail;
 
     private CancellationTokenSource? _cts;
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
@@ -102,6 +114,114 @@ public sealed class MediaSessionService : IDisposable
     public void Next() => Run(s => s.TrySkipNextAsync());
 
     public void Previous() => Run(s => s.TrySkipPreviousAsync());
+
+    /// <summary>尝试切回当前媒体会话对应的播放器窗口。</summary>
+    public bool TryActivatePlayer()
+    {
+        var appId = Current?.AppId;
+        if (string.IsNullOrWhiteSpace(appId)) return false;
+
+        try
+        {
+            var tokens = ExtractProcessTokens(appId);
+            if (tokens.Count == 0) return false;
+
+            IntPtr match = IntPtr.Zero;
+            var selfPid = (uint)NetFxShims.ProcessId;
+
+            NativeMethods.EnumWindows((hwnd, _) =>
+            {
+                if (!NativeMethods.IsWindowVisible(hwnd)) return true;
+                if (OverlayZOrder.IsOverlay(hwnd)) return true;
+
+                if (NativeMethods.DwmGetWindowAttribute(
+                        hwnd, NativeMethods.DWMWA_CLOAKED, out var cloaked, sizeof(int)) == 0
+                    && cloaked != 0)
+                {
+                    return true;
+                }
+
+                NativeMethods.GetWindowThreadProcessId(hwnd, out var pid);
+                if (pid == 0 || pid == selfPid) return true;
+
+                var exePath = TryGetProcessPath(pid);
+                if (string.IsNullOrEmpty(exePath)) return true;
+
+                var exeName = Path.GetFileNameWithoutExtension(exePath);
+                foreach (var token in tokens)
+                {
+                    if (exeName.Contains(token, StringComparison.OrdinalIgnoreCase)
+                        || exePath.Contains(token, StringComparison.OrdinalIgnoreCase))
+                    {
+                        match = hwnd;
+                        return false;
+                    }
+                }
+
+                return true;
+            }, IntPtr.Zero);
+
+            return match != IntPtr.Zero && WindowActivator.Activate(match);
+        }
+        catch (Exception ex)
+        {
+            App.Log("媒体会话：切回播放器失败", ex);
+            return false;
+        }
+    }
+
+    private static List<string> ExtractProcessTokens(string appId)
+    {
+        var list = new List<string>(4);
+        var clean = appId.Trim();
+
+        if (clean.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            var name = Path.GetFileNameWithoutExtension(clean);
+            if (!string.IsNullOrWhiteSpace(name)) list.Add(name);
+            return list;
+        }
+
+        var bang = clean.IndexOf('!');
+        if (bang >= 0)
+        {
+            var after = clean[(bang + 1)..];
+            if (!string.IsNullOrWhiteSpace(after)) list.Add(after);
+
+            var before = clean[..bang];
+            var underscore = before.IndexOf('_');
+            if (underscore > 0) before = before[..underscore];
+
+            var dot = before.LastIndexOf('.');
+            var tail = dot >= 0 ? before[(dot + 1)..] : before;
+            if (!string.IsNullOrWhiteSpace(tail)) list.Add(tail);
+        }
+        else
+        {
+            list.Add(Path.GetFileNameWithoutExtension(clean));
+        }
+
+        return list;
+    }
+
+    private static string? TryGetProcessPath(uint pid)
+    {
+        var handle = NativeMethods.OpenProcess(NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (handle == IntPtr.Zero) return null;
+
+        try
+        {
+            var sb = new StringBuilder(512);
+            var size = sb.Capacity;
+            return NativeMethods.QueryFullProcessImageNameW(handle, 0, sb, ref size)
+                ? sb.ToString(0, size)
+                : null;
+        }
+        finally
+        {
+            NativeMethods.CloseHandle(handle);
+        }
+    }
 
     /// <summary>把控制请求丢到线程池，失败就静默 —— 播放器不支持时 SMTC 会返回 false。</summary>
     private void Run(Func<GlobalSystemMediaTransportControlsSession, Windows.Foundation.IAsyncOperation<bool>> action)
@@ -191,19 +311,36 @@ public sealed class MediaSessionService : IDisposable
                 if (!string.IsNullOrWhiteSpace(title))
                 {
                     var controls = info.Controls;
+                    var cleanTitle = title.Trim();
+                    var cleanArtist = (props?.Artist ?? string.Empty).Trim();
+                    var appId = session.SourceAppUserModelId ?? string.Empty;
+                    var trackKey = $"{appId}\u0001{cleanTitle}\u0001{cleanArtist}";
+
+                    ImageSource? thumbnail;
+                    if (trackKey == _lastTrackKey)
+                    {
+                        thumbnail = _lastThumbnail;
+                    }
+                    else
+                    {
+                        thumbnail = await LoadThumbnailAsync(props?.Thumbnail);
+                        _lastTrackKey = trackKey;
+                        _lastThumbnail = thumbnail;
+                    }
 
                     snapshot = new MediaSnapshot
                     {
-                        AppId = session.SourceAppUserModelId ?? string.Empty,
-                        Title = title.Trim(),
-                        Artist = (props?.Artist ?? string.Empty).Trim(),
+                        AppId = appId,
+                        Title = cleanTitle,
+                        Artist = cleanArtist,
                         IsPlaying = status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
                         CanPrevious = controls is null || controls.IsPreviousEnabled,
                         // SMTC 没有「播放/暂停」这个合成开关，只有 play 和 pause 两个，
                         // 任何一个可用就说明能控制
                         CanPlayPause = controls is null || controls.IsPlayEnabled || controls.IsPauseEnabled,
                         CanNext = controls is null || controls.IsNextEnabled,
-                        Icon = ResolveIcon(session.SourceAppUserModelId)
+                        Icon = ResolveIcon(session.SourceAppUserModelId),
+                        Thumbnail = thumbnail
                     };
                 }
             }
@@ -211,9 +348,44 @@ public sealed class MediaSessionService : IDisposable
 
         if (snapshot?.Key == Current?.Key) return;
 
+        if (snapshot is null)
+        {
+            _lastTrackKey = null;
+            _lastThumbnail = null;
+        }
+
         App.Trace($"媒体会话：{(snapshot is null ? "无" : $"{snapshot.Title} / {snapshot.Artist} · {snapshot.IsPlaying}")}");
         Current = snapshot;
         Changed?.Invoke(snapshot);
+    }
+
+    private static async Task<ImageSource?> LoadThumbnailAsync(IRandomAccessStreamReference? reference)
+    {
+        if (reference is null) return null;
+
+        try
+        {
+            using var stream = await reference.OpenReadAsync();
+            using var netStream = stream.AsStreamForRead();
+            using var ms = new MemoryStream();
+            await netStream.CopyToAsync(ms);
+
+            if (ms.Length == 0) return null;
+            ms.Position = 0;
+
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 64;
+            bmp.StreamSource = ms;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private ImageSource? ResolveIcon(string? appId)

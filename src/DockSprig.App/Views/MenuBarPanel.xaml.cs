@@ -13,6 +13,13 @@ namespace DockSprig.Views;
 /// </summary>
 public partial class MenuBarPanel : UserControl
 {
+    private static readonly Color AccentBright = Color.FromRgb(0x6B, 0xE0, 0xEA);
+    private static readonly Color AccentDot = Color.FromRgb(0x46, 0xC2, 0xCC);
+    private static readonly Color AccentCardBg = Color.FromArgb(0x30, 0x2E, 0x8B, 0x92);
+    private static readonly Color AccentCardHover = Color.FromArgb(0x45, 0x2E, 0x8B, 0x92);
+    private static readonly Color CardIdleBg = Color.FromArgb(0x12, 0xA8, 0xD8, 0xE0);
+    private static readonly Color CardHoverBg = Color.FromArgb(0x26, 0xA8, 0xD8, 0xE0);
+
     public event Action? WifiStateChanged;
     public event Action<int>? VolumeChanged;
 
@@ -124,7 +131,7 @@ public partial class MenuBarPanel : UserControl
         {
             Content = "断开连接",
             Style = (Style)FindResource("LinkButton"),
-            Foreground = new SolidColorBrush(Color.FromRgb(0x0A, 0x84, 0xFF)),
+            Foreground = new SolidColorBrush(AccentBright),
             FontSize = 11,
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, -2, 6, 8)
@@ -142,13 +149,8 @@ public partial class MenuBarPanel : UserControl
     private UIElement CreateWifiRow(WifiNetwork network)
     {
         // macOS 的做法：每个网络是一张独立的小卡片，不是「一行一行带分隔线」的列表
-        var baseColor = network.Connected
-            ? Color.FromArgb(0x26, 0x0A, 0x84, 0xFF)
-            : Color.FromArgb(0x0F, 0xFF, 0xFF, 0xFF);
-
-        var hoverColor = network.Connected
-            ? Color.FromArgb(0x36, 0x0A, 0x84, 0xFF)
-            : Color.FromArgb(0x1E, 0xFF, 0xFF, 0xFF);
+        var baseColor = network.Connected ? AccentCardBg : CardIdleBg;
+        var hoverColor = network.Connected ? AccentCardHover : CardHoverBg;
 
         var card = new Border
         {
@@ -196,7 +198,7 @@ public partial class MenuBarPanel : UserControl
         {
             Text = network.Ssid,
             Foreground = new SolidColorBrush(network.Connected
-                ? Color.FromRgb(0x0A, 0x84, 0xFF)
+                ? AccentBright
                 : Color.FromRgb(0xF2, 0xF2, 0xF2)),
             FontSize = 13,
             FontWeight = network.Connected ? FontWeights.SemiBold : FontWeights.Normal,
@@ -222,7 +224,7 @@ public partial class MenuBarPanel : UserControl
             var check = new TextBlock
             {
                 Text = "✓",
-                Foreground = new SolidColorBrush(Color.FromRgb(0x0A, 0x84, 0xFF)),
+                Foreground = new SolidColorBrush(AccentBright),
                 FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(8, 0, 0, 0)
@@ -526,7 +528,7 @@ public partial class MenuBarPanel : UserControl
         {
             Text = layout.Title,
             Foreground = new SolidColorBrush(layout.IsCurrent
-                ? Color.FromRgb(0x0A, 0x84, 0xFF)
+                ? AccentBright
                 : Color.FromRgb(0xF2, 0xF2, 0xF2)),
             FontSize = 12.5,
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -549,7 +551,7 @@ public partial class MenuBarPanel : UserControl
             var check = new TextBlock
             {
                 Text = "✓",
-                Foreground = new SolidColorBrush(Color.FromRgb(0x0A, 0x84, 0xFF)),
+                Foreground = new SolidColorBrush(AccentBright),
                 FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(8, 0, 0, 0)
@@ -688,9 +690,7 @@ public partial class MenuBarPanel : UserControl
             CornerRadius = new CornerRadius(11),
             Padding = new Thickness(10, 8, 10, 8),
             Margin = new Thickness(0, 0, 0, 5),
-            Background = new SolidColorBrush(device.Connected
-                ? Color.FromArgb(0x26, 0x0A, 0x84, 0xFF)
-                : Color.FromArgb(0x0F, 0xFF, 0xFF, 0xFF))
+            Background = new SolidColorBrush(device.Connected ? AccentCardBg : CardIdleBg)
         };
 
         var grid = new Grid();
@@ -709,7 +709,7 @@ public partial class MenuBarPanel : UserControl
         {
             Text = device.Name,
             Foreground = new SolidColorBrush(device.Connected
-                ? Color.FromRgb(0x0A, 0x84, 0xFF)
+                ? AccentBright
                 : Color.FromRgb(0xF2, 0xF2, 0xF2)),
             FontSize = 13,
             FontWeight = device.Connected ? FontWeights.SemiBold : FontWeights.Normal,
@@ -733,7 +733,7 @@ public partial class MenuBarPanel : UserControl
             {
                 Content = "配对",
                 Style = (Style)FindResource("LinkButton"),
-                Foreground = new SolidColorBrush(Color.FromRgb(0x0A, 0x84, 0xFF)),
+                Foreground = new SolidColorBrush(AccentBright),
                 FontSize = 11,
                 VerticalAlignment = VerticalAlignment.Center,
                 Tag = device
@@ -765,7 +765,7 @@ public partial class MenuBarPanel : UserControl
     private static FrameworkElement CreateBluetoothGlyph(bool connected)
     {
         var brush = new SolidColorBrush(connected
-            ? Color.FromRgb(0x0A, 0x84, 0xFF)
+            ? AccentBright
             : Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF));
 
         return new Path
@@ -897,7 +897,7 @@ public partial class MenuBarPanel : UserControl
             StrokeThickness = 1.5,
             Stroke = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)),
             Fill = device.IsDefault
-                ? new SolidColorBrush(Color.FromRgb(0x0A, 0x84, 0xFF))
+                ? new SolidColorBrush(AccentDot)
                 : Brushes.Transparent,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 10, 0)
@@ -910,7 +910,7 @@ public partial class MenuBarPanel : UserControl
         {
             Text = device.Name,
             Foreground = new SolidColorBrush(device.IsDefault
-                ? Color.FromRgb(0x0A, 0x84, 0xFF)
+                ? AccentBright
                 : Color.FromRgb(0xF2, 0xF2, 0xF2)),
             FontSize = 12.5,
             VerticalAlignment = VerticalAlignment.Center,
@@ -1036,7 +1036,7 @@ public partial class MenuBarPanel : UserControl
             CornerRadius = new CornerRadius(9),
             Padding = new Thickness(9, 7, 9, 7),
             Margin = new Thickness(0, 0, 0, 3),
-            Background = new SolidColorBrush(Color.FromArgb(0x0F, 0xFF, 0xFF, 0xFF)),
+            Background = new SolidColorBrush(CardIdleBg),
             Cursor = app.TrayOnly ? Cursors.Arrow : Cursors.Hand,
             Tag = app,
             ToolTip = app.Path.Length == 0 ? null : app.Path
@@ -1045,7 +1045,7 @@ public partial class MenuBarPanel : UserControl
         if (!app.TrayOnly)
         {
             var idle = row.Background;
-            var hover = new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF));
+            var hover = new SolidColorBrush(CardHoverBg);
 
             row.MouseEnter += (_, _) => row.Background = hover;
             row.MouseLeave += (_, _) => row.Background = idle;
@@ -1234,9 +1234,203 @@ public partial class MenuBarPanel : UserControl
         KeyboardView.Visibility = ReferenceEquals(view, KeyboardView) ? Visibility.Visible : Visibility.Collapsed;
         BluetoothView.Visibility = ReferenceEquals(view, BluetoothView) ? Visibility.Visible : Visibility.Collapsed;
         BackgroundView.Visibility = ReferenceEquals(view, BackgroundView) ? Visibility.Visible : Visibility.Collapsed;
+        BrightnessView.Visibility = ReferenceEquals(view, BrightnessView) ? Visibility.Visible : Visibility.Collapsed;
+        BatteryView.Visibility = ReferenceEquals(view, BatteryView) ? Visibility.Visible : Visibility.Collapsed;
 
         // 离开音量页就别再每 150ms 读一次音量了
         if (!ReferenceEquals(view, VolumeView)) _volumeWatch.Stop();
+    }
+
+    // ---------------- 屏幕亮度 ----------------
+
+    private bool _draggingBrightness;
+    private int _lastBrightness = 50;
+    private bool _brightnessSupported = true;
+    private int _pendingBrightness = -1;
+    private bool _applyingBrightness;
+
+    public void ShowBrightness()
+    {
+        ShowOnly(BrightnessView);
+
+        BrightnessSourceText.Text = "正在读取…";
+        BrightnessPercentText.Text = "--%";
+        BrightnessUnsupportedText.Visibility = Visibility.Collapsed;
+        BrightnessBar.IsEnabled = false;
+        BrightnessBar.Opacity = 0.55;
+
+        Task.Run(BrightnessService.Get).ContinueWith(task =>
+        {
+            var snap = task.IsCompletedSuccessfully() ? task.Result : default;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _brightnessSupported = snap.Supported;
+                if (!snap.Supported)
+                {
+                    BrightnessSourceText.Text = "未检测到可调亮度显示器";
+                    BrightnessPercentText.Text = "--";
+                    BrightnessUnsupportedText.Visibility = Visibility.Visible;
+                    BrightnessBar.Visibility = Visibility.Collapsed;
+                    return;
+                }
+
+                BrightnessBar.Visibility = Visibility.Visible;
+                BrightnessBar.IsEnabled = true;
+                BrightnessBar.Opacity = 1;
+                BrightnessSourceText.Text = snap.Source;
+                UpdateBrightnessBar(snap.Percent);
+            }));
+        }, TaskScheduler.Default);
+    }
+
+    public void RefreshBrightnessLayout()
+    {
+        if (BrightnessView.Visibility != Visibility.Visible || !_brightnessSupported) return;
+        UpdateBrightnessBar(_lastBrightness);
+    }
+
+    private void UpdateBrightnessBar(int percent)
+    {
+        var width = BrightnessBar.ActualWidth > 0 ? BrightnessBar.ActualWidth : 280;
+        var value = NetFxShims.Clamp(percent, 0, 100);
+        var filled = width * value / 100.0;
+
+        BrightnessFill.Width = filled;
+        BrightnessKnob.Margin = new Thickness(filled - 7, 0, 0, 0);
+        BrightnessPercentText.Text = $"{value}%";
+        _lastBrightness = value;
+    }
+
+    private void OnBrightnessBarDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_brightnessSupported) return;
+        _draggingBrightness = true;
+        BrightnessBar.CaptureMouse();
+        ApplyBrightnessAt(e.GetPosition(BrightnessBar).X);
+    }
+
+    private void OnBrightnessBarMove(object sender, MouseEventArgs e)
+    {
+        if (!_draggingBrightness) return;
+        ApplyBrightnessAt(e.GetPosition(BrightnessBar).X);
+    }
+
+    private void OnBrightnessBarUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_draggingBrightness) return;
+        _draggingBrightness = false;
+        BrightnessBar.ReleaseMouseCapture();
+    }
+
+    private void ApplyBrightnessAt(double x)
+    {
+        var width = BrightnessBar.ActualWidth;
+        if (width <= 0) return;
+
+        var percent = (int)Math.Round(NetFxShims.Clamp(x / width, 0, 1) * 100);
+        UpdateBrightnessBar(percent);
+        QueueBrightnessWrite(percent);
+    }
+
+    private void QueueBrightnessWrite(int percent)
+    {
+        Volatile.Write(ref _pendingBrightness, percent);
+        if (_applyingBrightness) return;
+
+        _applyingBrightness = true;
+        _ = Task.Run(() =>
+        {
+            while (true)
+            {
+                var next = Interlocked.Exchange(ref _pendingBrightness, -1);
+                if (next < 0) break;
+                BrightnessService.Set(next);
+            }
+
+            Dispatcher.BeginInvoke(new Action(() => _applyingBrightness = false));
+        });
+    }
+
+    private void OnMoreDisplayClick(object sender, RoutedEventArgs e)
+    {
+        RequestClose?.Invoke();
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:display")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[DockSprig] 打开显示设置失败：{ex.Message}");
+        }
+    }
+
+    // ---------------- 电池详情 ----------------
+
+    public void ShowBattery()
+    {
+        ShowOnly(BatteryView);
+
+        var info = SystemStatus.GetBattery();
+        if (!info.HasBattery)
+        {
+            BatteryPercentLarge.Text = "交流电源";
+            BatteryStatusLine.Text = "未检测到内置电池";
+            BatteryBarFill.Width = 280;
+            BatteryBarFill.Background = new SolidColorBrush(AccentDot);
+            BatterySourceValue.Text = "外部电源";
+            BatterySaverValue.Text = "不适用";
+            BatteryRemainValue.Text = "持续供电";
+            return;
+        }
+
+        var pct = NetFxShims.Clamp(info.Percent, 0, 100);
+        BatteryPercentLarge.Text = $"{pct}%";
+        BatteryStatusLine.Text = info.IsCharging
+            ? (pct >= 100 ? "已充满（接通电源）" : "正在充电")
+            : "正在使用电池";
+
+        BatteryBarFill.Width = Math.Max(8, 280 * pct / 100.0);
+        BatteryBarFill.Background = pct <= 20
+            ? new SolidColorBrush(Color.FromRgb(0xFF, 0x5A, 0x5A))
+            : new SolidColorBrush(AccentDot);
+
+        BatterySourceValue.Text = info.IsPluggedIn ? "已接通电源" : "电池供电";
+        BatterySaverValue.Text = info.IsBatterySaver ? "已开启" : "未开启";
+
+        if (info.IsCharging)
+        {
+            BatteryRemainValue.Text = pct >= 100 ? "已充满" : "正在充电";
+        }
+        else if (info.LifeTimeSeconds > 0)
+        {
+            var span = TimeSpan.FromSeconds(info.LifeTimeSeconds);
+            BatteryRemainValue.Text = span.TotalHours >= 1
+                ? $"{(int)span.TotalHours} 小时 {span.Minutes} 分钟"
+                : $"{Math.Max(1, span.Minutes)} 分钟";
+        }
+        else
+        {
+            BatteryRemainValue.Text = "正在计算…";
+        }
+    }
+
+    private void OnMorePowerClick(object sender, RoutedEventArgs e)
+    {
+        RequestClose?.Invoke();
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:powersleep")
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[DockSprig] 打开电源设置失败：{ex.Message}");
+        }
     }
 
     /// <summary>面板尺寸变了之后重新摆一下音量条（第一次显示时 ActualWidth 还是 0）。</summary>

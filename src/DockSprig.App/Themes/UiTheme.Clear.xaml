@@ -20,11 +20,21 @@
     <SolidColorBrush x:Key="UiDividerBrush" Color="#DFE9E5" />
     <SolidColorBrush x:Key="UiShadowBrush" Color="#000000" />
 
-    <!-- 右键菜单 -->
-    <SolidColorBrush x:Key="MenuBgBrush" Color="#E6191E29" />
-    <SolidColorBrush x:Key="MenuBorderBrush" Color="#40FFFFFF" />
-    <SolidColorBrush x:Key="MenuFgBrush" Color="#F2F5FA" />
-    <SolidColorBrush x:Key="MenuFgDimBrush" Color="#8A93A6" />
-    <SolidColorBrush x:Key="MenuHoverBrush" Color="#26FFFFFF" />
-    <SolidColorBrush x:Key="MenuSeparatorBrush" Color="#CCFFFFFF" />
+    <SolidColorBrush x:Key="UiAccentHoverBrush" Color="#1D565C" />
+    <SolidColorBrush x:Key="UiAccentPressedBrush" Color="#16454A" />
+    <SolidColorBrush x:Key="UiAccentDisabledBrush" Color="#84AEB2" />
+    <SolidColorBrush x:Key="UiSwitchOnBrush" Color="#24676D" />
+    <SolidColorBrush x:Key="UiTrackBgBrush" Color="#D3E1DC" />
+    <SolidColorBrush x:Key="UiHoverOverlayBrush" Color="#1224676D" />
+    <SolidColorBrush x:Key="UiScrollThumbBrush" Color="#4524676D" />
+    <SolidColorBrush x:Key="UiScrollThumbHoverBrush" Color="#7824676D" />
+
+    <!-- 右键菜单 / Tooltip：和 Dock 同色系的深青玻璃 -->
+    <SolidColorBrush x:Key="MenuBgBrush" Color="#EB15242B" />
+    <SolidColorBrush x:Key="MenuBorderBrush" Color="#4DA8D8E0" />
+    <SolidColorBrush x:Key="MenuFgBrush" Color="#F2F7F8" />
+    <SolidColorBrush x:Key="MenuFgDimBrush" Color="#8EAAB2" />
+    <SolidColorBrush x:Key="MenuHoverBrush" Color="#288AD4DC" />
+    <SolidColorBrush x:Key="MenuSelectedBrush" Color="#4A24676D" />
+    <SolidColorBrush x:Key="MenuSeparatorBrush" Color="#2EEAF6F8" />
 </ResourceDictionary>

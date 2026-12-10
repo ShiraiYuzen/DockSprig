@@ -115,7 +115,7 @@
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" Background="Transparent">
                             <Grid Width="42" Height="24" VerticalAlignment="Center">
-                                <Border x:Name="Track" CornerRadius="12" Background="#DDDDE3" />
+                                <Border x:Name="Track" CornerRadius="12" Background="{DynamicResource UiTrackBgBrush}" />
                                 <Ellipse x:Name="Knob" Width="20" Height="20" Fill="White"
                                          HorizontalAlignment="Left" Margin="2,0,0,0">
                                     <Ellipse.Effect>
@@ -127,7 +127,7 @@
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#34C759" />
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource UiSwitchOnBrush}" />
                                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
                                 <Setter TargetName="Knob" Property="Margin" Value="0,0,2,0" />
                             </Trigger>
@@ -144,7 +144,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="4" CornerRadius="2" Background="#0A84FF"
+                        <Border Height="4" CornerRadius="2" Background="{DynamicResource UiAccentBrush}"
                                 VerticalAlignment="Center" />
                     </ControlTemplate>
                 </Setter.Value>
@@ -191,7 +191,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Height="20" VerticalAlignment="Center">
-                            <Border Height="4" CornerRadius="2" Background="#DCDCE2"
+                            <Border Height="4" CornerRadius="2" Background="{DynamicResource UiTrackBgBrush}"
                                     VerticalAlignment="Center" />
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
@@ -221,18 +221,18 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Box" CornerRadius="12"
-                                Background="#FBFBFD"
-                                BorderBrush="#E7E7EE" BorderThickness="1.5"
+                                Background="{DynamicResource UiFieldBgBrush}"
+                                BorderBrush="{DynamicResource UiFieldBorderBrush}" BorderThickness="1.5"
                                 Padding="14,14,14,12">
                             <ContentPresenter />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#C9C9D4" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource UiTextTertiaryBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#0A84FF" />
-                                <Setter TargetName="Box" Property="Background" Value="#F5FAFF" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource UiAccentBrush}" />
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource UiTabSelectedBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -248,16 +248,19 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" CornerRadius="8" Background="#0A84FF"
+                        <Border x:Name="Bg" CornerRadius="8" Background="{DynamicResource UiAccentBrush}"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#0071E3" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource UiAccentHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#0063C8" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource UiAccentPressedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource UiAccentDisabledBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -282,7 +285,7 @@
                                 <Setter TargetName="Bg" Property="Background" Value="{DynamicResource UiTabSelectedBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#EBEBF0" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource UiFieldBorderBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -309,7 +312,7 @@
                                 <Setter TargetName="Row" Property="Background" Value="{DynamicResource MenuHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="#330A84FF" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource MenuSelectedBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -387,7 +390,7 @@
         <!-- ============ 左侧导航 ============ -->
 
         <Style x:Key="SidebarTab" TargetType="TabItem">
-            <Setter Property="Foreground" Value="#5E5E68" />
+            <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -413,11 +416,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="#12000000" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource UiHoverOverlayBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Row" Property="Background" Value="{DynamicResource UiTabSelectedBrush}" />
-                                <Setter TargetName="Accent" Property="Background" Value="#0A84FF" />
+                                <Setter TargetName="Accent" Property="Background" Value="{DynamicResource UiAccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource UiTextPrimaryBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                                 <Setter TargetName="Row" Property="Effect">
@@ -806,6 +809,27 @@
                                             Minimum="0" Maximum="200" TickFrequency="1"
                                             Value="{Binding BottomMargin, Mode=TwoWay}" />
                                 </StackPanel>
+
+                                <Border Style="{StaticResource CardDivider}" />
+
+                                <StackPanel Style="{StaticResource Row}">
+                                    <Grid>
+                                        <TextBlock Text="自动隐藏" Style="{StaticResource RowLabel}"
+                                                   VerticalAlignment="Center" />
+                                        <ComboBox Style="{StaticResource DropdownStyle}"
+                                                  SelectedValue="{Binding AutoHideMode, Mode=TwoWay}"
+                                                  SelectedValuePath="Tag">
+                                            <ComboBoxItem Content="关闭（始终显示）"
+                                                          Tag="{x:Static models:DockAutoHideMode.Off}" />
+                                            <ComboBoxItem Content="窗口遮挡时隐藏（智能）"
+                                                          Tag="{x:Static models:DockAutoHideMode.DodgeWindows}" />
+                                            <ComboBoxItem Content="始终自动隐藏"
+                                                          Tag="{x:Static models:DockAutoHideMode.Always}" />
+                                        </ComboBox>
+                                    </Grid>
+                                    <TextBlock Text="隐藏时状态胶囊同步滑出；鼠标贴近停靠屏幕边缘即恢复显示（全屏应用除外）"
+                                               Style="{StaticResource RowHint}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
@@ -1010,6 +1034,19 @@
                                     <TextBlock Text="关掉时只画电池图形（和 macOS 一样），打开才在右边显示 100% 这样的数字"
                                                Style="{StaticResource RowHint}" Margin="0,4,58,0" />
                                 </StackPanel>
+
+                                <Border Style="{StaticResource CardDivider}" />
+
+                                <StackPanel Style="{StaticResource Row}">
+                                    <Grid>
+                                        <TextBlock Text="亮度图标" Style="{StaticResource RowLabel}" />
+                                        <CheckBox Style="{StaticResource SwitchStyle}"
+                                                  HorizontalAlignment="Right"
+                                                  IsChecked="{Binding ShowBrightnessIcon, Mode=TwoWay}" />
+                                    </Grid>
+                                    <TextBlock Text="状态胶囊下排独立太阳图标，点开用滑块调节屏幕亮度"
+                                               Style="{StaticResource RowHint}" Margin="0,4,58,0" />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
@@ -1116,7 +1153,33 @@
                                                   HorizontalAlignment="Right"
                                                   IsChecked="{Binding IslandFixed, Mode=TwoWay}" />
                                     </Grid>
-                                    <TextBlock Text="固定时顶部居中、点击穿透；关掉后可以拖着走，位置会自动保存"
+                                    <TextBlock Text="固定时顶部居中；关掉后可以拖着走，位置会自动保存"
+                                               Style="{StaticResource RowHint}" Margin="0,4,58,0" />
+                                </StackPanel>
+
+                                <Border Style="{StaticResource CardDivider}" />
+
+                                <StackPanel Style="{StaticResource Row}">
+                                    <Grid>
+                                        <TextBlock Text="显示日期与星期" Style="{StaticResource RowLabel}" />
+                                        <CheckBox Style="{StaticResource SwitchStyle}"
+                                                  HorizontalAlignment="Right"
+                                                  IsChecked="{Binding IslandShowDate, Mode=TwoWay}" />
+                                    </Grid>
+                                    <TextBlock Text="时间形态同时显示月日与星期；单击时间胶囊可展开迷你月历"
+                                               Style="{StaticResource RowHint}" Margin="0,4,58,0" />
+                                </StackPanel>
+
+                                <Border Style="{StaticResource CardDivider}" />
+
+                                <StackPanel Style="{StaticResource Row}">
+                                    <Grid>
+                                        <TextBlock Text="时间形态点击穿透" Style="{StaticResource RowLabel}" />
+                                        <CheckBox Style="{StaticResource SwitchStyle}"
+                                                  HorizontalAlignment="Right"
+                                                  IsChecked="{Binding IslandClickThrough, Mode=TwoWay}" />
+                                    </Grid>
+                                    <TextBlock Text="开启后（且位置固定时）点击时间直接穿透到底下窗口，不再弹出迷你月历"
                                                Style="{StaticResource RowHint}" Margin="0,4,58,0" />
                                 </StackPanel>
 
@@ -1223,6 +1286,47 @@
                             </StackPanel>
                         </Border>
 
+                        <StackPanel Style="{StaticResource Section}" Margin="4,8,0,9">
+                            <Border Style="{StaticResource SectionBar}" />
+                            <TextBlock Text="启动台快捷键" Style="{StaticResource SectionHeader}" />
+                        </StackPanel>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource Row}">
+                                    <Grid>
+                                        <TextBlock Text="全局快捷键呼出启动台" Style="{StaticResource RowLabel}" />
+                                        <CheckBox Style="{StaticResource SwitchStyle}"
+                                                  HorizontalAlignment="Right"
+                                                  IsChecked="{Binding LaunchpadHotkeyEnabled, Mode=TwoWay}" />
+                                    </Grid>
+                                    <TextBlock Text="任何窗口下都能直接呼出或关闭启动台；默认 Alt+Space"
+                                               Style="{StaticResource RowHint}" Margin="0,4,58,0" />
+                                </StackPanel>
+
+                                <Border Style="{StaticResource CardDivider}" />
+
+                                <StackPanel Style="{StaticResource Row}">
+                                    <Grid>
+                                        <TextBlock Text="组合键" Style="{StaticResource RowLabel}" VerticalAlignment="Center" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button x:Name="HotkeyButton"
+                                                    Content="{Binding LaunchpadHotkey}"
+                                                    MinWidth="128" Padding="14,6" Margin="0,0,8,0"
+                                                    Style="{StaticResource SecondaryButton}"
+                                                    Click="OnRecordHotkeyClick" />
+                                            <Button Content="默认" Padding="12,6"
+                                                    Style="{StaticResource SecondaryButton}"
+                                                    Click="OnResetHotkeyClick" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock x:Name="HotkeyStatusHint"
+                                               Text="点击左侧按键后直接按下新组合键（至少包含 Ctrl / Alt / Shift / Win 之一），Esc 取消"
+                                               Style="{StaticResource RowHint}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -1260,16 +1364,25 @@
                             <StackPanel>
                                 <StackPanel Margin="16,18,16,16">
                                     <StackPanel Orientation="Horizontal">
-                                        <Border Width="52" Height="52" CornerRadius="13">
+                                        <Border Width="52" Height="52" CornerRadius="14"
+                                                BorderBrush="#45FFFFFF" BorderThickness="1">
                                             <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="#7FDBFF" Offset="0" />
-                                                    <GradientStop Color="#2563EB" Offset="1" />
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                                                    <GradientStop Color="#4DA6AA" Offset="0" />
+                                                    <GradientStop Color="#24676D" Offset="0.55" />
+                                                    <GradientStop Color="#17464B" Offset="1" />
                                                 </LinearGradientBrush>
                                             </Border.Background>
-                                            <TextBlock Text="A" FontSize="26" FontWeight="Bold"
-                                                       Foreground="White"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Border Width="32" Height="11" CornerRadius="5.5"
+                                                    Background="#F0FFFFFF"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <Ellipse Width="3.4" Height="3.4" Fill="#24676D" Margin="0,0,3.2,0" />
+                                                    <Ellipse Width="3.4" Height="3.4" Fill="#24676D" Margin="0,0,3.2,0" />
+                                                    <Ellipse Width="3.4" Height="3.4" Fill="#24676D" />
+                                                </StackPanel>
+                                            </Border>
                                         </Border>
 
                                         <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">

@@ -39,6 +39,9 @@ public partial class StatusDockWindow : Window
     /// <summary>图标网格的一格宽度。所有图标都按这个格子走，宽的那项占两格。</summary>
     private const double CellWidth = 27;
 
+    /// <summary>胶囊正在悬停或开着弹出面板时，阻止 Dock 自动隐藏。</summary>
+    public bool IsInteractionActive => IsMouseOver || PanelPopup.IsOpen;
+
     private readonly AppSettings _settings;
     private readonly DockWindow _dock;
 
@@ -170,6 +173,10 @@ public partial class StatusDockWindow : Window
         _inFollow = true;
         try
         {
+            // 同步主 Dock 的自动隐藏滑出进度（透明度和位移跟着走）
+            var hideProgress = _dock.AutoHideProgress;
+            Opacity = 1.0 - 0.99 * hideProgress;
+
             // 高度 = 玻璃条高度 + 阴影留白。图标大小 / 界面缩放一变，两边一起变
             var wantedHeight = bar.Height + ShadowTop + ShadowBottom;
             if (Math.Abs(Height - wantedHeight) > 0.5) Height = wantedHeight;
@@ -186,13 +193,16 @@ public partial class StatusDockWindow : Window
 
             var left = bar.Right + Gap;
 
-            // 右边放不下就翻到 Dock 左边
-            if (left + ActualWidth > wa.Right - 4)
+            // 右边放不下就翻到 Dock 左边（正在自动滑出右边缘时不强制钳制，让它顺着滑出去）
+            if (hideProgress <= 0.01 && left + ActualWidth > wa.Right - 4)
             {
                 left = bar.Left - Gap - ActualWidth;
             }
 
-            left = Math.Max(wa.Left + 4, left);
+            if (hideProgress <= 0.01)
+            {
+                left = Math.Max(wa.Left + 4, left);
+            }
 
             // 胶囊的视觉边要压在玻璃条的边上：底部停靠时对齐底边、顶部停靠时对齐顶边。
             // 窗口比胶囊多留了一圈阴影白，所以这个方向上要补回来。
@@ -266,6 +276,7 @@ public partial class StatusDockWindow : Window
             (WifiIcon, false, true),
             (BluetoothIcon, false, true),
             (VolumeIcon, false, true),
+            (BrightnessIcon, false, _settings.ShowBrightnessIcon),
             (InputArea, false, _inputStateVisible),
             (LayoutArea, false, true),
         };
@@ -349,6 +360,7 @@ public partial class StatusDockWindow : Window
         // 这几个都会改图标数量 / 宽度，行和窗口尺寸都要重算
         if (e.PropertyName is not (nameof(AppSettings.ShowBackgroundAppsButton)
             or nameof(AppSettings.ShowBatteryPercent)
+            or nameof(AppSettings.ShowBrightnessIcon)
             or nameof(AppSettings.ShowBrandIcon)
             or nameof(AppSettings.ShowWindowsIcon)))
         {
@@ -498,6 +510,12 @@ public partial class StatusDockWindow : Window
     private void OnVolumeClick(object sender, MouseButtonEventArgs e) =>
         ShowPanel(VolumeIcon, panel => panel.ShowVolume());
 
+    private void OnBrightnessClick(object sender, MouseButtonEventArgs e) =>
+        ShowPanel(BrightnessIcon, panel => panel.ShowBrightness());
+
+    private void OnBatteryClick(object sender, MouseButtonEventArgs e) =>
+        ShowPanel(BatteryPanel, panel => panel.ShowBattery());
+
     private void OnBackgroundClick(object sender, MouseButtonEventArgs e) =>
         ShowPanel(Pill, panel => panel.ShowBackground());
 
@@ -575,8 +593,12 @@ public partial class StatusDockWindow : Window
             // 打开后真实高度才知道，把面板挪到胶囊正上方
             Dispatcher.BeginInvoke(() => RepositionAboveAnchor(anchor), DispatcherPriority.Loaded);
 
-            // 第一次显示时 ActualWidth 还是 0，等布局好了再把音量条摆正
-            Dispatcher.BeginInvoke(() => MenuPanel.RefreshVolumeLayout(), DispatcherPriority.Loaded);
+            // 第一次显示时 ActualWidth 还是 0，等布局好了再把音量/亮度条摆正
+            Dispatcher.BeginInvoke(() =>
+            {
+                MenuPanel.RefreshVolumeLayout();
+                MenuPanel.RefreshBrightnessLayout();
+            }, DispatcherPriority.Loaded);
         }, DispatcherPriority.Input);
     }
 

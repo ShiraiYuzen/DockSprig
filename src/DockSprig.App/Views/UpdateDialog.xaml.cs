@@ -84,6 +84,7 @@ public partial class UpdateDialog : Window
 #else
                 // 便携版：不自动下载，主按钮改成「打开发布页」，让用户去网页手动下载
                 PageButton.Visibility = Visibility.Visible;
+                PageButton.Style = (Style)FindResource("DialogPrimaryButton");
                 PageButton.Content = "打开发布页下载";
 #endif
 
@@ -258,7 +259,8 @@ public partial class UpdateDialog : Window
 
                         var link = new Hyperlink(new Run(label))
                         {
-                            Foreground = new SolidColorBrush(Color.FromRgb(0x5F, 0xD2, 0xFF)),
+                            Foreground = (Brush?)Application.Current?.TryFindResource("UiAccentBrush")
+                                         ?? new SolidColorBrush(Color.FromRgb(0x24, 0x67, 0x6D)),
                             TextDecorations = null,
                         };
                         link.Click += (_, _) => OpenLink(url);

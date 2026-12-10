@@ -416,6 +416,7 @@ public partial class App : Application
         // Dock 右侧：电量 / WiFi / 蓝牙 / 音量 / 输入法
         _statusDock = new StatusDockWindow(settings, dock);
         _statusDock.Show();
+        dock.IsStatusOverlayActive = () => _statusDock is not null && _statusDock.IsInteractionActive;
 
         // 三个浮层统一登记：前台窗口最大化 / 全屏时一起沉到底层，还原后一起抬回最前。
         // 启动台、文件夹窗口开着时按住不抢置顶，它们自己有让位逻辑。

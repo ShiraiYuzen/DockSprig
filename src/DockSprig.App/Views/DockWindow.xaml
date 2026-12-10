@@ -108,7 +108,7 @@
              系统默认的 MenuItem 模板带勾选栏和图标栏，左边会空出一大块。
              这里换成单行模板：只有内容 + hover 高亮，外面套一张白色圆角卡片。 -->
         <Style x:Key="PowerMenuItemStyle" TargetType="MenuItem">
-            <Setter Property="Foreground" Value="#1C1C1E" />
+            <Setter Property="Foreground" Value="{DynamicResource MenuFgBrush}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -118,7 +118,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="#14000000" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource MenuHoverBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -136,8 +136,8 @@
                     <!-- Margin 是给阴影留的位置，不然 DropShadow 会被弹出窗口裁掉 -->
                     <Border Margin="12" Padding="6"
                             CornerRadius="14"
-                            Background="#FAFFFFFF"
-                            BorderBrush="#1A000000" BorderThickness="1">
+                            Background="{DynamicResource MenuBgBrush}"
+                            BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="1">
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="26" ShadowDepth="5"
                                               Opacity="0.22" Color="#000000" />
@@ -152,7 +152,7 @@
                 <MenuItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <Path Width="18" Height="18" Stretch="Uniform"
-                              Stroke="#3A3A3C" StrokeThickness="1.6"
+                              Stroke="{DynamicResource MenuFgBrush}" StrokeThickness="1.6"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               StrokeLineJoin="Round" Fill="Transparent"
                               Data="M8,10.5V8a4,4 0 0 1 8,0v2.5 M6.6,10.5h10.8a1.6,1.6 0 0 1 1.6,1.6v6.3a1.6,1.6 0 0 1-1.6,1.6H6.6A1.6,1.6 0 0 1 5,18.4v-6.3a1.6,1.6 0 0 1 1.6-1.6z" />
@@ -165,7 +165,7 @@
                 <MenuItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <Path Width="18" Height="18" Stretch="Uniform"
-                              Stroke="#3A3A3C" StrokeThickness="1.6"
+                              Stroke="{DynamicResource MenuFgBrush}" StrokeThickness="1.6"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               StrokeLineJoin="Round" Fill="Transparent"
                               Data="M20.2,14.6A8.6,8.6 0 0 1 9.4,3.8 8.6,8.6 0 1 0 20.2,14.6z" />
@@ -178,7 +178,7 @@
                 <MenuItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <Path Width="18" Height="18" Stretch="Uniform"
-                              Stroke="#3A3A3C" StrokeThickness="1.6"
+                              Stroke="{DynamicResource MenuFgBrush}" StrokeThickness="1.6"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               StrokeLineJoin="Round" Fill="Transparent"
                               Data="M12,3.4v8.2 M7.3,6.5a7.2,7.2 0 1 0 9.4,0" />
@@ -192,12 +192,12 @@
                     <StackPanel Orientation="Horizontal">
                         <Grid Width="18" Height="18">
                             <Path Stretch="Uniform"
-                                  Stroke="#3A3A3C" StrokeThickness="1.6"
+                                  Stroke="{DynamicResource MenuFgBrush}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   Fill="Transparent"
                                   Data="M13.3,4.5A7.6,7.6 0 1 1 4.9,9.4" />
                             <!-- 箭头：顺着圆弧起点的切线方向，指出去 -->
-                            <Path Fill="#3A3A3C" Data="M12.6,1.9 L17.4,4.5 L12.6,7.1 Z" />
+                            <Path Fill="{DynamicResource MenuFgBrush}" Data="M12.6,1.9 L17.4,4.5 L12.6,7.1 Z" />
                         </Grid>
                         <TextBlock Text="重启" Margin="11,0,14,0" VerticalAlignment="Center" />
                     </StackPanel>

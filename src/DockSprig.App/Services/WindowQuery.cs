@@ -174,6 +174,43 @@ public static class WindowQuery
     [ThreadStatic]
     private static System.Text.StringBuilder? _classNameBuffer;
 
+    public static bool DoesForegroundOverlap(System.Windows.Rect dipRect, double dpiX, double dpiY)
+    {
+        try
+        {
+            if (dipRect.IsEmpty || dipRect.Width <= 0 || dipRect.Height <= 0) return false;
+
+            var hwnd = NativeMethods.GetForegroundWindow();
+            if (hwnd == IntPtr.Zero) return false;
+            if (IsShellWindow(hwnd) || OverlayZOrder.IsOverlay(hwnd)) return false;
+            if (NativeMethods.IsIconic(hwnd)) return false;
+
+            NativeMethods.GetWindowThreadProcessId(hwnd, out var pid);
+            if (pid == (uint)NetFxShims.ProcessId) return false;
+
+            if (NativeMethods.IsZoomed(hwnd) || IsForegroundFullscreen(out _)) return true;
+            if (!NativeMethods.GetWindowRect(hwnd, out var rect)) return false;
+
+            var dockPhys = new System.Windows.Rect(
+                dipRect.Left * dpiX,
+                dipRect.Top * dpiY,
+                dipRect.Width * dpiX,
+                dipRect.Height * dpiY);
+
+            var fgPhys = new System.Windows.Rect(
+                rect.Left,
+                rect.Top,
+                Math.Max(0, rect.Right - rect.Left),
+                Math.Max(0, rect.Bottom - rect.Top));
+
+            return dockPhys.IntersectsWith(fgPhys);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static bool IsShellWindow(IntPtr hwnd)
     {
         var className = _classNameBuffer ??= new System.Text.StringBuilder(256);

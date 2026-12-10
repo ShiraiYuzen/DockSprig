@@ -24,7 +24,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#1FFFFFFF" />
+                                <Setter TargetName="Bg" Property="Background" Value="#22A8D8E0" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -45,13 +45,37 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#1FFFFFFF" />
+                                <Setter TargetName="Bg" Property="Background" Value="#22A8D8E0" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- 主操作按钮（「连接」）：青绿实心 -->
+        <Style x:Key="PrimaryActionButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#F5FAFB" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" CornerRadius="8" Background="#24676D"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#2E8087" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#1D565C" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- macOS 那种胶囊开关，Wi-Fi 和蓝牙共用 -->
         <Style x:Key="SwitchToggle" TargetType="ToggleButton">
             <Setter Property="Width" Value="38" />
@@ -72,7 +96,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#0A84FF" />
+                                <Setter TargetName="Track" Property="Background" Value="#2E8B92" />
                                 <Setter TargetName="Track" Property="BorderBrush" Value="#00000000" />
                                 <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
                                 <Setter TargetName="Thumb" Property="Margin" Value="0,0,2,0" />
@@ -168,14 +192,26 @@
                        Margin="4,8,0,0" TextWrapping="Wrap" />
 
             <Grid Margin="4,10,4,0">
+                <Border CornerRadius="8" BorderThickness="1" Background="#18A8D8E0">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="BorderBrush" Value="#3CA8D8E0" />
+                            <Style.Triggers>
+                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                    <Setter Property="BorderBrush" Value="#6BE0EA" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
                 <PasswordBox x:Name="WifiPasswordBox"
                              Padding="10,8"
-                             Background="#1FFFFFFF"
-                             BorderBrush="#33FFFFFF"
+                             Background="Transparent"
+                             BorderBrush="Transparent"
                              BorderThickness="1"
                              Foreground="#F2FFFFFF"
                              CaretBrush="White"
                              PasswordChanged="OnWifiPasswordChanged" />
+                </Border>
 
                 <TextBlock x:Name="WifiPasswordPlaceholder"
                            Text="请输入 Wi-Fi 密码"
@@ -192,8 +228,8 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
                 <Button Content="取消" Style="{StaticResource RowButton}" Padding="14,6"
                         Click="OnWifiBackClick" />
-                <Button Content="连接" Style="{StaticResource RowButton}" Padding="18,6"
-                        Background="#0A84FF" Click="OnWifiConnectClick" />
+                <Button Content="连接" Style="{StaticResource PrimaryActionButton}" Padding="18,6"
+                        Click="OnWifiConnectClick" />
             </StackPanel>
         </StackPanel>
 
@@ -243,12 +279,16 @@
                   MouseLeftButtonDown="OnVolumeBarDown"
                   MouseMove="OnVolumeBarMove"
                   MouseLeftButtonUp="OnVolumeBarUp">
-                <Border Height="4" CornerRadius="2" Background="#33FFFFFF" VerticalAlignment="Center" />
-                <Border x:Name="VolumeFill" Height="4" CornerRadius="2" Background="#F2FFFFFF"
+                <Border Height="4" CornerRadius="2" Background="#28FFFFFF" VerticalAlignment="Center" />
+                <Border x:Name="VolumeFill" Height="4" CornerRadius="2" Background="#5AD4DE"
                         HorizontalAlignment="Left" VerticalAlignment="Center" Width="0" />
                 <Ellipse x:Name="VolumeKnob" Width="12" Height="12" Fill="White"
                          HorizontalAlignment="Left" VerticalAlignment="Center"
-                         Margin="-6,0,0,0" />
+                         Margin="-6,0,0,0">
+                    <Ellipse.Effect>
+                        <DropShadowEffect BlurRadius="5" ShadowDepth="1" Opacity="0.4" />
+                    </Ellipse.Effect>
+                </Ellipse>
             </Grid>
         </StackPanel>
 
@@ -275,13 +315,102 @@
 
             <Grid>
                 <Button Content="刷新" Style="{StaticResource LinkButton}"
-                        Foreground="#0A84FF" HorizontalAlignment="Left"
+                        Foreground="#6BE0EA" HorizontalAlignment="Left"
                         Click="OnBackgroundRefresh" />
                 <TextBlock Text="点一行切回程序，托盘程序只能结束"
                            Foreground="#66FFFFFF" FontSize="10.5"
                            HorizontalAlignment="Right" VerticalAlignment="Center"
                            Margin="0,0,6,0" />
             </Grid>
+        </StackPanel>
+
+        <!-- ================= 屏幕亮度 ================= -->
+        <StackPanel x:Name="BrightnessView" Visibility="Collapsed">
+            <Grid Margin="6,0,6,10">
+                <StackPanel>
+                    <TextBlock Text="屏幕亮度" Foreground="#F2FFFFFF" FontSize="14.5" FontWeight="SemiBold" />
+                    <TextBlock x:Name="BrightnessSourceText" Text="正在读取…"
+                               Foreground="#8CFFFFFF" FontSize="11" Margin="0,3,0,0" />
+                </StackPanel>
+
+                <TextBlock x:Name="BrightnessPercentText" Text="--%"
+                           Foreground="#6BE0EA" FontSize="13.5" FontWeight="SemiBold"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <Grid x:Name="BrightnessBar" Height="26" Margin="4,4,4,4"
+                  Background="Transparent" Cursor="Hand"
+                  MouseLeftButtonDown="OnBrightnessBarDown"
+                  MouseMove="OnBrightnessBarMove"
+                  MouseLeftButtonUp="OnBrightnessBarUp">
+                <Border Height="5" CornerRadius="2.5" Background="#28FFFFFF" VerticalAlignment="Center" />
+                <Border x:Name="BrightnessFill" Height="5" CornerRadius="2.5" Background="#5AD4DE"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Width="0" />
+                <Ellipse x:Name="BrightnessKnob" Width="14" Height="14" Fill="White"
+                         HorizontalAlignment="Left" VerticalAlignment="Center"
+                         Margin="-7,0,0,0">
+                    <Ellipse.Effect>
+                        <DropShadowEffect BlurRadius="6" ShadowDepth="1" Opacity="0.42" />
+                    </Ellipse.Effect>
+                </Ellipse>
+            </Grid>
+
+            <TextBlock x:Name="BrightnessUnsupportedText"
+                       Text="当前显示器不支持软件调节亮度"
+                       Foreground="#8EAAB2" FontSize="12"
+                       Margin="6,6,6,6" TextWrapping="Wrap"
+                       Visibility="Collapsed" />
+
+            <Border Height="1" Background="#1FFFFFFF" Margin="0,10,0,6" />
+
+            <Button Content="更多显示设置" Style="{StaticResource LinkButton}"
+                    HorizontalAlignment="Left" Click="OnMoreDisplayClick" />
+        </StackPanel>
+
+        <!-- ================= 电池与电源 ================= -->
+        <StackPanel x:Name="BatteryView" Visibility="Collapsed">
+            <Grid Margin="6,0,6,10">
+                <StackPanel>
+                    <TextBlock Text="电池与电源" Foreground="#F2FFFFFF" FontSize="14.5" FontWeight="SemiBold" />
+                    <TextBlock x:Name="BatteryStatusLine" Text="正在读取…"
+                               Foreground="#8CFFFFFF" FontSize="11.5" Margin="0,3,0,0" />
+                </StackPanel>
+
+                <TextBlock x:Name="BatteryPercentLarge" Text="--%"
+                           Foreground="#6BE0EA" FontSize="17" FontWeight="SemiBold"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <Border CornerRadius="6" Height="10" Margin="6,2,6,12"
+                    Background="#22FFFFFF" ClipToBounds="True">
+                <Border x:Name="BatteryBarFill" CornerRadius="6"
+                        Background="#5AD4DE" HorizontalAlignment="Left" Width="0" />
+            </Border>
+
+            <Border CornerRadius="11" Background="#12A8D8E0" Padding="12,10" Margin="2,0,2,0">
+                <StackPanel>
+                    <Grid Margin="0,0,0,7">
+                        <TextBlock Text="电源模式" Foreground="#8EAAB2" FontSize="12" />
+                        <TextBlock x:Name="BatterySourceValue" Text="--"
+                                   Foreground="#F2F8F9" FontSize="12" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Grid Margin="0,0,0,7">
+                        <TextBlock Text="节电模式" Foreground="#8EAAB2" FontSize="12" />
+                        <TextBlock x:Name="BatterySaverValue" Text="--"
+                                   Foreground="#F2F8F9" FontSize="12" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Grid>
+                        <TextBlock Text="剩余续航" Foreground="#8EAAB2" FontSize="12" />
+                        <TextBlock x:Name="BatteryRemainValue" Text="--"
+                                   Foreground="#F2F8F9" FontSize="12" HorizontalAlignment="Right" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Height="1" Background="#1FFFFFFF" Margin="0,10,0,6" />
+
+            <Button Content="更多电源设置" Style="{StaticResource LinkButton}"
+                    HorizontalAlignment="Left" Click="OnMorePowerClick" />
         </StackPanel>
 
     </Grid>

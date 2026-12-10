@@ -30,6 +30,19 @@ public partial class DockWindow : Window
 
     private DispatcherTimer? _runningTimer;
 
+    // 自动隐藏 + 全局快捷键
+    private bool _autoHidden;
+    private double _autoHideProgress;
+    private DispatcherTimer? _autoHideTween;
+    private long _autoHideLeaveAt;
+    private readonly GlobalHotkeyService _hotkey = new();
+
+    /// <summary>状态胶囊正在悬停或开着子面板时，Dock 不能偷偷缩回去。</summary>
+    public Func<bool>? IsStatusOverlayActive { get; set; }
+
+    /// <summary>0 = 完全可见，1 = 完全缩出屏幕边缘。</summary>
+    public double AutoHideProgress => _autoHideProgress;
+
     // 玻璃折射（抓屏与形变都在后台线程，UI 线程只负责把结果贴上去）
     private readonly GlassRefractor _refractor = new();
     private GlassGeometry? _glassGeometry;
@@ -78,6 +91,8 @@ public partial class DockWindow : Window
             _runningTimer?.Stop();
             _zTimer?.Stop();
             _pauseTimer?.Stop();
+            _autoHideTween?.Stop();
+            _hotkey.Dispose();
             _glassRunning = false;
             _dragOverlay?.Close();
         };
@@ -104,6 +119,9 @@ public partial class DockWindow : Window
         UpdateEmptyState();
         UpdateWindowWidth();
         ApplyNonActivatingStyle();
+        _hotkey.Attach(this);
+        _hotkey.Triggered += ToggleLaunchpad;
+        _hotkey.Register(_vm.Settings.LaunchpadHotkeyEnabled, _vm.Settings.LaunchpadHotkey);
         PositionDock();
         ApplyStyle();
         StartRunningWatcher();
@@ -316,7 +334,11 @@ public partial class DockWindow : Window
             Interval = TimeSpan.FromMilliseconds(120)
         };
 
-        _zTimer.Tick += (_, _) => EvaluateZOrder();
+        _zTimer.Tick += (_, _) =>
+        {
+            EvaluateAutoHide();
+            EvaluateZOrder();
+        };
         _zTimer.Start();
 
         _pauseTimer = new DispatcherTimer(DispatcherPriority.Background)
@@ -330,6 +352,14 @@ public partial class DockWindow : Window
 
     private void EvaluateZOrder()
     {
+        if (_vm.Settings.AutoHideMode != DockAutoHideMode.Off
+            && !_autoHidden
+            && !WindowQuery.IsForegroundFullscreen(out _))
+        {
+            OverlayZOrder.SetSunk(false);
+            return;
+        }
+
         var sink = _vm.Settings.TopMode switch
         {
             // 只在「真的全屏」时让开：最大化是普通工作状态，Dock 按用户要求留在上面
@@ -339,6 +369,150 @@ public partial class DockWindow : Window
         };
 
         OverlayZOrder.SetSunk(sink);
+    }
+
+    private void EvaluateAutoHide()
+    {
+        var mode = _vm.Settings.AutoHideMode;
+        if (mode == DockAutoHideMode.Off)
+        {
+            SetAutoHidden(false);
+            return;
+        }
+
+        if (WindowQuery.IsForegroundFullscreen(out _))
+        {
+            SetAutoHidden(true);
+            return;
+        }
+
+        var interactive = IsMouseOver
+                          || IsMenuOpen
+                          || IsTemporaryTopmostOpen
+                          || _dragging
+                          || (IsStatusOverlayActive?.Invoke() == true);
+
+        var hotZone = IsCursorAtDockEdge();
+        if (interactive || hotZone)
+        {
+            _autoHideLeaveAt = 0;
+            SetAutoHidden(false);
+            return;
+        }
+
+        var shouldHide = mode switch
+        {
+            DockAutoHideMode.Always => true,
+            DockAutoHideMode.DodgeWindows => IsForegroundOverlappingRestingDock(),
+            _ => false
+        };
+
+        if (!shouldHide)
+        {
+            _autoHideLeaveAt = 0;
+            SetAutoHidden(false);
+            return;
+        }
+
+        var now = NetFxShims.TickCount64;
+        if (_autoHideLeaveAt == 0)
+        {
+            _autoHideLeaveAt = now;
+            return;
+        }
+
+        if (now - _autoHideLeaveAt >= 420)
+        {
+            SetAutoHidden(true);
+        }
+    }
+
+    private bool IsCursorAtDockEdge()
+    {
+        if (!NativeMethods.GetCursorPos(out var pt)) return false;
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var x = pt.X / dpi.DpiScaleX;
+        var y = pt.Y / dpi.DpiScaleY;
+
+        var wa = SystemParameters.WorkArea;
+        const double hot = 5;
+
+        return _vm.Settings.Edge switch
+        {
+            DockEdge.Top => y <= wa.Top + hot && x >= wa.Left && x <= wa.Right,
+            DockEdge.Left => x <= wa.Left + hot && y >= wa.Top && y <= wa.Bottom,
+            DockEdge.Right => x >= wa.Right - hot && y >= wa.Top && y <= wa.Bottom,
+            _ => y >= wa.Bottom - hot && x >= wa.Left && x <= wa.Right
+        };
+    }
+
+    private bool IsForegroundOverlappingRestingDock()
+    {
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var rest = RestingGlassRect();
+        return WindowQuery.DoesForegroundOverlap(rest, dpi.DpiScaleX, dpi.DpiScaleY);
+    }
+
+    private Rect RestingGlassRect()
+    {
+        var wa = SystemParameters.WorkArea;
+        var w = GlassRoot.ActualWidth > 0 ? GlassRoot.ActualWidth : ActualWidth;
+        var h = GlassRoot.ActualHeight > 0 ? GlassRoot.ActualHeight : ActualHeight;
+        var m = _vm.Settings.BottomMargin;
+
+        return _vm.Settings.Edge switch
+        {
+            DockEdge.Top => new Rect(wa.Left + (wa.Width - w) / 2 - HorizontalShift, wa.Top + m, w, h),
+            DockEdge.Left => new Rect(wa.Left + m, wa.Top + (wa.Height - h) / 2, w, h),
+            DockEdge.Right => new Rect(wa.Right - w - m, wa.Top + (wa.Height - h) / 2, w, h),
+            _ => new Rect(wa.Left + (wa.Width - w) / 2 - HorizontalShift, wa.Bottom - h - m, w, h)
+        };
+    }
+
+    private void SetAutoHidden(bool hidden)
+    {
+        if (hidden == _autoHidden) return;
+        _autoHidden = hidden;
+
+        var target = hidden ? 1.0 : 0.0;
+        if (Math.Abs(_autoHideProgress - target) < 0.005)
+        {
+            ApplyAutoHideProgress(target);
+            return;
+        }
+
+        _autoHideTween?.Stop();
+
+        var from = _autoHideProgress;
+        var started = NetFxShims.TickCount64;
+        var timer = new DispatcherTimer(DispatcherPriority.Render)
+        {
+            Interval = TimeSpan.FromMilliseconds(15)
+        };
+
+        timer.Tick += (_, _) =>
+        {
+            var t = NetFxShims.Clamp((NetFxShims.TickCount64 - started) / 180.0, 0, 1);
+            var eased = 1 - Math.Pow(1 - t, 3);
+            ApplyAutoHideProgress(from + (target - from) * eased);
+
+            if (t < 1) return;
+
+            timer.Stop();
+            ApplyAutoHideProgress(target);
+        };
+
+        timer.Start();
+        _autoHideTween = timer;
+    }
+
+    private void ApplyAutoHideProgress(double progress)
+    {
+        _autoHideProgress = NetFxShims.Clamp(progress, 0, 1);
+        Opacity = 1.0 - 0.99 * _autoHideProgress;
+        PositionDock();
+        GlassBarChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>启动台 / 文件夹窗口开着时，浮层别抢置顶（它们自己会让位）。</summary>
@@ -448,6 +622,20 @@ public partial class DockWindow : Window
             Interlocked.Increment(ref _captureGeneration);
             foreach (var preview in _vm.Previews) preview.Thumbnail = null;
             CaptureThumbnails();
+        }
+
+        // 自动隐藏模式变化：立即重算，关掉时马上滑回来
+        if (e.PropertyName is nameof(AppSettings.AutoHideMode))
+        {
+            _autoHideLeaveAt = 0;
+            EvaluateAutoHide();
+            EvaluateZOrder();
+        }
+
+        // 启动台全局快捷键变更：立刻重新注册
+        if (e.PropertyName is nameof(AppSettings.LaunchpadHotkeyEnabled) or nameof(AppSettings.LaunchpadHotkey))
+        {
+            _hotkey.Register(_vm.Settings.LaunchpadHotkeyEnabled, _vm.Settings.LaunchpadHotkey);
         }
 
         // 切换隐藏任务栏会改工作区（Shell 异步生效），稍等一下再贴底，否则会停在旧位置
@@ -682,27 +870,31 @@ public partial class DockWindow : Window
         if (double.IsNaN(ActualWidth) || ActualWidth <= 0) return;
 
         var wa = SystemParameters.WorkArea;
+        var slide = _autoHideProgress > 0.001
+            ? (_vm.Settings.IsVertical ? ActualWidth : ActualHeight) + 16
+            : 0;
+        var offset = slide * _autoHideProgress;
 
         switch (_vm.Settings.Edge)
         {
             case DockEdge.Top:
                 Left = wa.Left + (wa.Width - ActualWidth) / 2 - HorizontalShift;
-                Top = wa.Top;
+                Top = wa.Top - offset;
                 break;
 
             case DockEdge.Left:
-                Left = wa.Left;
+                Left = wa.Left - offset;
                 Top = wa.Top + (wa.Height - ActualHeight) / 2;
                 break;
 
             case DockEdge.Right:
-                Left = wa.Right - ActualWidth;
+                Left = wa.Right - ActualWidth + offset;
                 Top = wa.Top + (wa.Height - ActualHeight) / 2;
                 break;
 
             default:
                 Left = wa.Left + (wa.Width - ActualWidth) / 2 - HorizontalShift;
-                Top = wa.Bottom - ActualHeight;
+                Top = wa.Bottom - ActualHeight + offset;
                 break;
         }
 
@@ -1805,7 +1997,7 @@ public partial class DockWindow : Window
                 break;
 
             case DockItemKind.Folder:
-                OpenFolder(item);
+                OpenFolder(item, sender as FrameworkElement);
                 break;
 
             case DockItemKind.Window:
@@ -2190,7 +2382,11 @@ public partial class DockWindow : Window
 
     private void OnOpenFolder(object sender, RoutedEventArgs e)
     {
-        if (ResolveMenuItemData(sender) is { IsFolder: true } folder) OpenFolder(folder);
+        if (ResolveMenuItemData(sender) is not { IsFolder: true } folder) return;
+        var anchor = (sender as MenuItem)?.Parent is ContextMenu menu
+            ? menu.PlacementTarget as FrameworkElement
+            : null;
+        OpenFolder(folder, anchor);
     }
 
     private void OnRenameFolder(object sender, RoutedEventArgs e)
@@ -2209,22 +2405,30 @@ public partial class DockWindow : Window
     }
 
     /// <summary>
-    /// 文件夹用独立窗口打开，界面照搬启动台（同一个暗色底 + 7×4 网格）。
-    /// 和启动台一样，打开期间把 Topmost 让出来，避免两个置顶窗口互相压。
+    /// 文件夹改成紧贴对应图标弹出的紧凑玻璃卡片（失去焦点即收起）。
     /// </summary>
-    private void OpenFolder(DockItem folder)
+    private void OpenFolder(DockItem folder, FrameworkElement? anchor = null)
     {
         ResetMagnification();
 
         if (_folderWindow is { IsLoaded: true }) _folderWindow.Close();
 
-        Topmost = false;
+        var anchorRect = GlassBarBounds();
+        if (anchor is { ActualWidth: > 0, ActualHeight: > 0 } && PresentationSource.FromVisual(anchor) is not null)
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var tl = anchor.PointToScreen(new Point(0, 0));
+            anchorRect = new Rect(
+                tl.X / dpi.DpiScaleX,
+                tl.Y / dpi.DpiScaleY,
+                anchor.ActualWidth,
+                anchor.ActualHeight);
+        }
 
-        _folderWindow = new DockFolderWindow(_vm, folder);
+        _folderWindow = new DockFolderWindow(_vm, folder, anchorRect, _vm.Settings.Edge);
         _folderWindow.Closed += (_, _) =>
         {
             _folderWindow = null;
-            Topmost = true;
 
             // 窗口里可能增删过内容，回来后把 Dock 上的缩略图和宽度重算一遍
             _vm.RefreshStructure();
@@ -2245,6 +2449,17 @@ public partial class DockWindow : Window
         OpenLaunchpad();
     }
 
+
+    private void ToggleLaunchpad()
+    {
+        if (_launchpad is { IsLoaded: true })
+        {
+            _launchpad.Close();
+            return;
+        }
+
+        OpenLaunchpad();
+    }
 
     private void OpenLaunchpad()
     {

@@ -11,24 +11,35 @@ using DockSprig.ViewModels;
 namespace DockSprig.Views;
 
 /// <summary>
-/// Dock 上的文件夹打开后的样子 —— 视觉和交互都照启动台来（同一个暗底、7 列网格、
-/// 图标 + 名字、悬停高亮、搜索、拖文件进来）。
-///
-/// 和启动台的区别：内容来源是这个文件夹自己的配置，不是开始菜单扫描；
-/// 也没有分页和拖拽排序，条数多了直接滚。
+/// Dock 上的文件夹弹层：紧贴对应文件夹图标上方（或停靠边内侧）弹出的紧凑玻璃卡片，
+/// 支持 4 列图标网格、圆角磁贴、搜索、拖入添加、点击外部或 Esc 自动收起。
 /// </summary>
 public partial class DockFolderWindow : Window
 {
+    private const double AnchorGap = 10;
+    private const double ScreenMargin = 8;
+
     private readonly DockViewModel _vm;
     private readonly DockItem _folder;
+    private readonly Rect _anchorRect;
+    private readonly DockEdge _edge;
 
     private readonly List<LaunchpadItem> _all = new();
     private readonly ObservableCollection<LaunchpadItem> _visible = new();
 
-    public DockFolderWindow(DockViewModel vm, DockItem folder)
+    private bool _menuOpen;
+    private bool _closing;
+
+    public DockFolderWindow(
+        DockViewModel vm,
+        DockItem folder,
+        Rect anchorRect = default,
+        DockEdge edge = DockEdge.Bottom)
     {
         _vm = vm;
         _folder = folder;
+        _anchorRect = anchorRect;
+        _edge = edge;
 
         InitializeComponent();
         ItemGrid.ItemsSource = _visible;
@@ -36,20 +47,69 @@ public partial class DockFolderWindow : Window
         TitleText.Text = folder.Name;
 
         Loaded += OnLoaded;
+        SizeChanged += (_, _) => PositionNearAnchor();
         PreviewKeyDown += OnKeyDown;
+        Deactivated += (_, _) =>
+        {
+            if (!_menuOpen) CloseSafely();
+        };
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        Left = 0;
-        Top = 0;
-        Width = SystemParameters.PrimaryScreenWidth;
-        Height = SystemParameters.PrimaryScreenHeight;
+        Reload();
+        PositionNearAnchor();
 
         Activate();
         SearchBox.Focus();
+    }
 
-        Reload();
+    /// <summary>贴着触发它的 Dock 图标（或玻璃条）定位，不跑出当前工作区。</summary>
+    private void PositionNearAnchor()
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0) return;
+
+        var wa = SystemParameters.WorkArea;
+        double left;
+        double top;
+
+        if (_anchorRect.IsEmpty)
+        {
+            left = wa.Left + (wa.Width - ActualWidth) / 2;
+            top = _edge switch
+            {
+                DockEdge.Top => wa.Top + 88,
+                _ => wa.Bottom - ActualHeight - 96
+            };
+        }
+        else
+        {
+            switch (_edge)
+            {
+                case DockEdge.Top:
+                    left = _anchorRect.Left + (_anchorRect.Width - ActualWidth) / 2;
+                    top = _anchorRect.Bottom + AnchorGap;
+                    break;
+                case DockEdge.Left:
+                    left = _anchorRect.Right + AnchorGap;
+                    top = _anchorRect.Top + (_anchorRect.Height - ActualHeight) / 2;
+                    break;
+                case DockEdge.Right:
+                    left = _anchorRect.Left - ActualWidth - AnchorGap;
+                    top = _anchorRect.Top + (_anchorRect.Height - ActualHeight) / 2;
+                    break;
+                default:
+                    left = _anchorRect.Left + (_anchorRect.Width - ActualWidth) / 2;
+                    top = _anchorRect.Top - ActualHeight - AnchorGap;
+                    break;
+            }
+        }
+
+        var maxLeft = Math.Max(wa.Left + ScreenMargin, wa.Right - ActualWidth - ScreenMargin);
+        var maxTop = Math.Max(wa.Top + ScreenMargin, wa.Bottom - ActualHeight - ScreenMargin);
+
+        Left = NetFxShims.Clamp(left, wa.Left + ScreenMargin, maxLeft);
+        Top = NetFxShims.Clamp(top, wa.Top + ScreenMargin, maxTop);
     }
 
     /// <summary>从文件夹配置重新读一遍内容。</summary>
@@ -60,13 +120,7 @@ public partial class DockFolderWindow : Window
         foreach (var child in _folder.Children)
         {
             if (string.IsNullOrWhiteSpace(child.ShortcutPath)) continue;
-
-            _all.Add(new LaunchpadItem
-            {
-                Name = child.Name,
-                Target = child.ShortcutPath,
-                Icon = child.Icon
-            });
+            _all.Add(LaunchpadItem.FromDockItem(child));
         }
 
         ApplyFilter();
@@ -74,7 +128,8 @@ public partial class DockFolderWindow : Window
 
     private void ApplyFilter()
     {
-        var keyword = SearchBox.Text.Trim();
+        var raw = SearchBox.Text;
+        var keyword = raw.Trim();
 
         _visible.Clear();
 
@@ -89,9 +144,9 @@ public partial class DockFolderWindow : Window
             _visible.Add(item);
         }
 
-        SearchPlaceholder.Visibility = keyword.Length == 0
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        var emptyInput = raw.Length == 0;
+        SearchPlaceholder.Visibility = emptyInput ? Visibility.Visible : Visibility.Collapsed;
+        ClearSearchButton.Visibility = emptyInput ? Visibility.Collapsed : Visibility.Visible;
 
         CountText.Text = _all.Count == 0
             ? "空文件夹"
@@ -104,6 +159,12 @@ public partial class DockFolderWindow : Window
     }
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
+
+    private void OnClearSearchClick(object sender, RoutedEventArgs e)
+    {
+        SearchBox.Text = string.Empty;
+        SearchBox.Focus();
+    }
 
     // ---------------- 交互 ----------------
 
@@ -127,17 +188,36 @@ public partial class DockFolderWindow : Window
             Debug.WriteLine($"[DockSprig] 文件夹启动失败 {target}: {ex.Message}");
         }
 
-        Close();
+        CloseSafely();
     }
 
-    private void OnExitClick(object sender, RoutedEventArgs e) => Close();
+    private void OnExitClick(object sender, RoutedEventArgs e) => CloseSafely();
 
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape) Close();
+        if (e.Key == Key.Escape) CloseSafely();
+    }
+
+    private void CloseSafely()
+    {
+        if (_closing) return;
+        _closing = true;
+
+        try
+        {
+            Close();
+        }
+        catch (InvalidOperationException)
+        {
+            // 正在关闭中，忽略
+        }
     }
 
     // ---------------- 右键菜单 ----------------
+
+    private void OnContextMenuOpened(object sender, RoutedEventArgs e) => _menuOpen = true;
+
+    private void OnContextMenuClosed(object sender, RoutedEventArgs e) => _menuOpen = false;
 
     private void OnMenuOpenEntry(object sender, RoutedEventArgs e)
     {
@@ -194,12 +274,10 @@ public partial class DockFolderWindow : Window
             if (!_vm.AddToFolder(_folder, file)) continue;
 
             // 同样只往本地列表里补，不重读 _folder.Children（那是旧快照，读回来新项就没了）
-            _all.Add(new LaunchpadItem
-            {
-                Name = Path.GetFileNameWithoutExtension(file),
-                Target = file,
-                Icon = IconExtractor.FromShortcut(file)
-            });
+            _all.Add(LaunchpadItem.Create(
+                Path.GetFileNameWithoutExtension(file),
+                file,
+                IconExtractor.FromShortcut(file)));
 
             added = true;
         }
