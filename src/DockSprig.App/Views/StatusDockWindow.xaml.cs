@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using DockSprig.Core;
 using DockSprig.Models;
@@ -390,7 +391,7 @@ public partial class StatusDockWindow : Window
         {
             BatteryText.Text = "电源";
             BatteryFill.Width = 16;
-            BatteryFill.Background = new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2));
+            BatteryFill.Background = new SolidColorBrush(Color.FromRgb(0xF2, 0xF8, 0xFA));
             ChargeBolt.Visibility = Visibility.Collapsed;
             return;
         }
@@ -400,10 +401,10 @@ public partial class StatusDockWindow : Window
         // 电池内可用宽度 = 22 - 2(边框) - 4(左右 margin)
         BatteryFill.Width = Math.Max(0, 16 * battery.Percent / 100.0);
 
-        // 电量条统一白色，只有低于 20% 才变红示警；充电靠电池里的闪电区分
+        // 电量条统一晶莹白，只有低于 20% 才变红示警；充电靠电池里的闪电区分
         BatteryFill.Background = battery.Percent <= 20
-            ? new SolidColorBrush(Color.FromRgb(0xFF, 0x45, 0x3A))
-            : new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2));
+            ? new SolidColorBrush(Color.FromRgb(0xFF, 0x5A, 0x52))
+            : new SolidColorBrush(Color.FromRgb(0xF2, 0xF8, 0xFA));
 
         ChargeBolt.Visibility = battery.IsCharging ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -585,6 +586,7 @@ public partial class StatusDockWindow : Window
         {
             PositionPanel(anchor);
             PanelPopup.IsOpen = true;
+            AnimatePopupIn();
             StartPanelWatch();
             App.Log($"面板：open={PanelPopup.IsOpen} child={PanelPopup.Child?.GetType().Name} " +
                     $"size={(PanelPopup.Child as FrameworkElement)?.ActualWidth:F0}×{(PanelPopup.Child as FrameworkElement)?.ActualHeight:F0} " +
@@ -600,6 +602,17 @@ public partial class StatusDockWindow : Window
                 MenuPanel.RefreshBrightnessLayout();
             }, DispatcherPriority.Loaded);
         }, DispatcherPriority.Input);
+    }
+
+    private void AnimatePopupIn()
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var dur = TimeSpan.FromMilliseconds(180);
+
+        PopupCard.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur) { EasingFunction = ease });
+        PopupScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.96, 1.0, dur) { EasingFunction = ease });
+        PopupScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.96, 1.0, dur) { EasingFunction = ease });
+        PopupSlide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, dur) { EasingFunction = ease });
     }
 
     private void ClosePanel()

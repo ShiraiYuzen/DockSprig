@@ -20,8 +20,13 @@ public partial class DockWindow : Window
 {
     private readonly DockViewModel _vm;
 
-    /// <summary>每个图标一套变换：缩放（以底边中点为锚）+ 横向让位位移。</summary>
-    private readonly Dictionary<DockItem, (ScaleTransform Scale, TranslateTransform Shift)> _transforms = new();
+    /// <summary>每个图标一套变换：按压反馈缩放 + 悬停放大（以底边中点为锚）+ 横向让位位移。</summary>
+    private readonly Dictionary<DockItem, (ScaleTransform Scale, TranslateTransform Shift, ScaleTransform Press)> _transforms = new();
+
+    private readonly Dictionary<DockItem, double> _currentScales = new();
+    private readonly Dictionary<DockItem, double> _targetScales = new();
+    private DispatcherTimer? _magTimer;
+    private DockItem? _pressedItem;
 
     /// <summary>上一帧因为放大而多出来的总宽度，用来把指针坐标换算回「未放大」的参照系。</summary>
     private double _lastTotalExtra;
@@ -92,6 +97,7 @@ public partial class DockWindow : Window
             _zTimer?.Stop();
             _pauseTimer?.Stop();
             _autoHideTween?.Stop();
+            _magTimer?.Stop();
             _hotkey.Dispose();
             _glassRunning = false;
             _dragOverlay?.Close();
@@ -111,7 +117,12 @@ public partial class DockWindow : Window
 
         // 排序 / 增删之后 ItemsControl 可能重建容器，之前缓存的那对变换就挂空了，
         // 不清掉的话这些图标会彻底失去放大效果。清掉后下一帧会自动重新挂上。
-        _vm.Items.CollectionChanged += (_, _) => _transforms.Clear();
+        _vm.Items.CollectionChanged += (_, _) =>
+        {
+            _transforms.Clear();
+            _currentScales.Clear();
+            _targetScales.Clear();
+        };
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -943,25 +954,17 @@ public partial class DockWindow : Window
         var sigma = _vm.Settings.MagnifySigma;
         var denominator = 2 * sigma * sigma;
 
-        var scales = new double[count];
-        var slots = new double[count];
-        var extra = new double[count];
-        var natural = 0.0;
-        var totalExtra = 0.0;
-
         for (var i = 0; i < count; i++)
         {
             if (DockItems.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container)
                 return;
 
-            slots[i] = vertical ? container.ActualHeight : container.ActualWidth;
-            natural += slots[i];
+            var item = _vm.Items[i];
 
             // 分隔线不参与放大：一根线被拉粗拉长很怪
-            if (_vm.Items[i].IsSeparator)
+            if (item.IsSeparator)
             {
-                scales[i] = 1;
-                extra[i] = 0;
+                _targetScales[item] = 1.0;
                 continue;
             }
 
@@ -973,59 +976,16 @@ public partial class DockWindow : Window
             var distance = pointer - center;
 
             // 高斯衰减：正下方最大，往两边平滑收敛到 1.0
-            scales[i] = 1 + boost * Math.Exp(-(distance * distance) / denominator);
-            extra[i] = (scales[i] - 1) * slots[i];
-            totalExtra += extra[i];
+            _targetScales[item] = 1 + boost * Math.Exp(-(distance * distance) / denominator);
         }
 
-        // 玻璃条按放大后的总宽度撑开（面板居中，所以左右各长一半）。
-        // 加一点阈值：宽度只差零点几像素时不去动它，避免每帧都触发一轮重排。
-        var targetLength = natural + totalExtra;
-
-        if (vertical)
-        {
-            if (double.IsNaN(DockItems.Height) || Math.Abs(DockItems.Height - targetLength) > 0.5)
-            {
-                DockItems.Height = targetLength;
-            }
-        }
-        else if (double.IsNaN(DockItems.Width) || Math.Abs(DockItems.Width - targetLength) > 0.5)
-        {
-            DockItems.Width = targetLength;
-        }
-
-        _lastTotalExtra = totalExtra;
-
-        // 让位：第 i 个图标的排版左边 = 它前面所有图标挤出来的宽度 + 自己半个外扩量。
-        // 缩放绕磁贴中心做，绘制框左右各外扩 extra/2，所以排版左边要再补 extra/2，
-        // 这样第 0 个的绘制左边缘正好落在容器左边，最后一个的绘制右边缘正好接上加号。
-        var running = 0.0;
-
-        for (var i = 0; i < count; i++)
-        {
-            var shift = running + extra[i] / 2;
-            running += extra[i];
-
-            var transform = GetTransform(_vm.Items[i], (FrameworkElement)DockItems.ItemContainerGenerator.ContainerFromIndex(i));
-            if (transform is null) continue;
-            transform.Value.Scale.ScaleX = scales[i];
-            transform.Value.Scale.ScaleY = scales[i];
-
-            if (vertical)
-            {
-                transform.Value.Shift.Y = shift;
-                transform.Value.Shift.X = 0;
-            }
-            else
-            {
-                transform.Value.Shift.X = shift;
-                transform.Value.Shift.Y = 0;
-            }
-        }
+        StartMagnificationTimer();
+        TickMagnification();
     }
 
     private void OnSurfaceMouseLeave(object sender, MouseEventArgs e)
     {
+        ReleasePressedItem();
         ResetMagnification();
         if (_vm.Settings.IsLiquid) FadePointerGlow(0.22);
     }
@@ -1060,29 +1020,176 @@ public partial class DockWindow : Window
             });
     }
 
-    private void ResetMagnification()
+    private void StartMagnificationTimer()
     {
-        foreach (var (scale, shift) in _transforms.Values)
+        if (_magTimer is null)
         {
-            scale.ScaleX = 1;
-            scale.ScaleY = 1;
-            shift.X = 0;
-            shift.Y = 0;
+            _magTimer = new DispatcherTimer(DispatcherPriority.Render)
+            {
+                Interval = TimeSpan.FromMilliseconds(15)
+            };
+            _magTimer.Tick += (_, _) => TickMagnification();
         }
 
-        // 玻璃条收回原始尺寸（横竖都清，切换停靠边时不会残留）
-        DockItems.Width = double.NaN;
-        DockItems.Height = double.NaN;
-        _lastTotalExtra = 0;
+        if (!_magTimer.IsEnabled) _magTimer.Start();
+    }
+
+    private void TickMagnification()
+    {
+        var count = _vm.Items.Count;
+        if (_closed || count == 0)
+        {
+            _magTimer?.Stop();
+            return;
+        }
+
+        var vertical = _vm.Settings.IsVertical;
+        var slots = new double[count];
+        var scales = new double[count];
+        var extra = new double[count];
+        var natural = 0.0;
+        var totalExtra = 0.0;
+        var anyMoving = false;
+        var allTargetsRest = true;
+
+        for (var i = 0; i < count; i++)
+        {
+            if (DockItems.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container)
+            {
+                _magTimer?.Stop();
+                return;
+            }
+
+            var item = _vm.Items[i];
+            slots[i] = vertical ? container.ActualHeight : container.ActualWidth;
+            natural += slots[i];
+
+            var target = item.IsSeparator
+                ? 1.0
+                : (_targetScales.TryGetValue(item, out var t) ? t : 1.0);
+
+            if (Math.Abs(target - 1.0) > 0.002) allTargetsRest = false;
+
+            var current = _currentScales.TryGetValue(item, out var c) ? c : 1.0;
+            var diff = target - current;
+
+            if (Math.Abs(diff) < 0.002)
+            {
+                current = target;
+            }
+            else
+            {
+                current += diff * 0.28;
+                anyMoving = true;
+            }
+
+            _currentScales[item] = current;
+            scales[i] = current;
+            extra[i] = (current - 1.0) * slots[i];
+            totalExtra += extra[i];
+        }
+
+        if (!anyMoving && allTargetsRest && totalExtra < 0.2)
+        {
+            foreach (var (scale, shift, _) in _transforms.Values)
+            {
+                scale.ScaleX = 1;
+                scale.ScaleY = 1;
+                shift.X = 0;
+                shift.Y = 0;
+            }
+
+            DockItems.Width = double.NaN;
+            DockItems.Height = double.NaN;
+            _lastTotalExtra = 0;
+            _magTimer?.Stop();
+            return;
+        }
+
+        var targetLength = natural + totalExtra;
+        if (vertical)
+        {
+            if (double.IsNaN(DockItems.Height) || Math.Abs(DockItems.Height - targetLength) > 0.4)
+                DockItems.Height = targetLength;
+        }
+        else if (double.IsNaN(DockItems.Width) || Math.Abs(DockItems.Width - targetLength) > 0.4)
+        {
+            DockItems.Width = targetLength;
+        }
+
+        _lastTotalExtra = totalExtra;
+
+        var running = 0.0;
+        for (var i = 0; i < count; i++)
+        {
+            var shift = running + extra[i] / 2;
+            running += extra[i];
+
+            if (DockItems.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container)
+                continue;
+
+            var transform = GetTransform(_vm.Items[i], container);
+            if (transform is null) continue;
+
+            transform.Value.Scale.ScaleX = scales[i];
+            transform.Value.Scale.ScaleY = scales[i];
+
+            if (vertical)
+            {
+                transform.Value.Shift.Y = shift;
+                transform.Value.Shift.X = 0;
+            }
+            else
+            {
+                transform.Value.Shift.X = shift;
+                transform.Value.Shift.Y = 0;
+            }
+        }
+    }
+
+    private void ResetMagnification(bool immediate = false)
+    {
+        if (immediate || _vm.Items.Count == 0)
+        {
+            _magTimer?.Stop();
+            _currentScales.Clear();
+            _targetScales.Clear();
+
+            foreach (var (scale, shift, _) in _transforms.Values)
+            {
+                scale.ScaleX = 1;
+                scale.ScaleY = 1;
+                shift.X = 0;
+                shift.Y = 0;
+            }
+
+            // 玻璃条收回原始尺寸（横竖都清，切换停靠边时不会残留）
+            DockItems.Width = double.NaN;
+            DockItems.Height = double.NaN;
+            _lastTotalExtra = 0;
+            return;
+        }
+
+        foreach (var item in _vm.Items)
+        {
+            _targetScales[item] = 1.0;
+        }
+
+        StartMagnificationTimer();
     }
 
     /// <summary>首次用到某个图标时，从模板里把 IconRoot 找出来挂上变换，并缓存复用。</summary>
-    private (ScaleTransform Scale, TranslateTransform Shift)? GetTransform(DockItem item, FrameworkElement container)
+    private (ScaleTransform Scale, TranslateTransform Shift, ScaleTransform Press)? GetTransform(DockItem item, FrameworkElement container)
     {
         container.ApplyTemplate();
         if (container is not ContentPresenter presenter) return null;
         if (presenter.ContentTemplate?.FindName("IconRoot", presenter) is not Grid root) return null;
 
+        return EnsureTransform(item, root);
+    }
+
+    private (ScaleTransform Scale, TranslateTransform Shift, ScaleTransform Press) EnsureTransform(DockItem item, Grid root)
+    {
         // 缓存命中还不够，得确认这对变换确实挂在这个容器的根元素上：
         // 容器被重建时旧引用会指向已经离开视觉树的元素，继续用就完全不放大。
         if (_transforms.TryGetValue(item, out var cached)
@@ -1092,18 +1199,43 @@ public partial class DockWindow : Window
             return cached;
         }
 
+        var press = new ScaleTransform(1, 1);
         var scale = new ScaleTransform(1, 1);
         var shift = new TranslateTransform(0, 0);
 
-        // 顺序很重要：先以底边中点为锚放大，再整体横移，位移才不会被缩放放大
+        // 顺序很重要：先按压微缩、再以底边中点为锚放大、最后整体让位横移
         var group = new TransformGroup();
+        group.Children.Add(press);
         group.Children.Add(scale);
         group.Children.Add(shift);
         root.RenderTransform = group;
 
-        var result = (scale, shift);
+        var result = (scale, shift, press);
         _transforms[item] = result;
         return result;
+    }
+
+    private void AnimatePress(DockItem item, Grid? root, double target, int durationMs, bool bounce)
+    {
+        var tr = root is not null ? EnsureTransform(item, root) : (_transforms.TryGetValue(item, out var cached) ? cached : default);
+        if (tr.Press is null) return;
+
+        IEasingFunction ease = bounce
+            ? new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 }
+            : new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        var animX = new DoubleAnimation(target, TimeSpan.FromMilliseconds(durationMs)) { EasingFunction = ease };
+        var animY = new DoubleAnimation(target, TimeSpan.FromMilliseconds(durationMs)) { EasingFunction = ease };
+        tr.Press.BeginAnimation(ScaleTransform.ScaleXProperty, animX);
+        tr.Press.BeginAnimation(ScaleTransform.ScaleYProperty, animY);
+    }
+
+    private void ReleasePressedItem()
+    {
+        if (_pressedItem is null) return;
+        var item = _pressedItem;
+        _pressedItem = null;
+        AnimatePress(item, null, 1.0, 180, bounce: true);
     }
 
     // ---------------- 玻璃折射 ----------------
@@ -1525,6 +1657,13 @@ public partial class DockWindow : Window
     {
         if (sender is not FrameworkElement { DataContext: DockItem item }) return;
 
+        if (!item.IsSeparator)
+        {
+            ReleasePressedItem();
+            _pressedItem = item;
+            AnimatePress(item, sender as Grid, 0.91, 70, bounce: false);
+        }
+
         // 品牌和启动台固定在最左边，不参与拖动排序
         // 分隔线和废纸篓钉死在尾部，其余（含系统图标）都能拖
         if (!item.CanDrag) return;
@@ -1567,7 +1706,8 @@ public partial class DockWindow : Window
         if (_dragItem is null) return;
 
         _dragging = true;
-        ResetMagnification();
+        ReleasePressedItem();
+        ResetMagnification(immediate: true);
         CaptureMouse();
 
         try
@@ -1632,6 +1772,7 @@ public partial class DockWindow : Window
 
     private void OnWindowMouseUp(object sender, MouseButtonEventArgs e)
     {
+        ReleasePressedItem();
         if (_dragItem is null) return;
 
         var item = _dragItem;
@@ -1961,6 +2102,8 @@ public partial class DockWindow : Window
 
     private void OnItemClick(object sender, MouseButtonEventArgs e)
     {
+        ReleasePressedItem();
+
         // 拖动结束时的松手也会触发这个事件，别把它当成"点击启动"
         if (_dragging) return;
         if ((DateTime.Now - _dragEndedAt).TotalMilliseconds < 250) return;

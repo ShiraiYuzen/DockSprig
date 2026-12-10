@@ -377,15 +377,15 @@ public partial class SettingsWindow : Window
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 
-    /// <summary>灵动岛恢复默认：位置回到顶部居中，时间形态 88×30、播放形态 256×34。</summary>
+    /// <summary>灵动岛恢复默认：位置回到顶部居中，时间形态 84×26、播放形态 248×30。</summary>
     private void OnResetIsland(object sender, RoutedEventArgs e)
     {
         _settings.IslandX = -1;
         _settings.IslandY = -1;
-        _settings.IslandWidth = 88;
-        _settings.IslandHeight = 30;
-        _settings.IslandPlayerWidth = 256;
-        _settings.IslandPlayerHeight = 34;
+        _settings.IslandWidth = 84;
+        _settings.IslandHeight = 26;
+        _settings.IslandPlayerWidth = 248;
+        _settings.IslandPlayerHeight = 30;
     }
 
     // ---------------- 启动台快捷键录制 ----------------

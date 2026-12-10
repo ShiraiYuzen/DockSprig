@@ -23,12 +23,12 @@ public partial class ClockPillWindow : Window
 {
     private const double TopGap = 6;
 
-    private const double ClockWidth = 88;
-    private const double ClockHeight = 30;
-    private const double ClockWithDateMinWidth = 172;
+    private const double ClockWidth = 84;
+    private const double ClockHeight = 26;
+    private const double ClockWithDateMinWidth = 164;
 
-    private const double PlayerWidthDefault = 256;
-    private const double PlayerHeightDefault = 34;
+    private const double PlayerWidthDefault = 248;
+    private const double PlayerHeightDefault = 30;
 
     private const double ShadowX = 20;
     private const double ShadowY = 16;
@@ -38,7 +38,7 @@ public partial class ClockPillWindow : Window
     /// <summary>胶囊圆角半径，始终取胶囊高度的一半（真正的胶囊形），XAML 里的玻璃层都绑它。</summary>
     public static readonly DependencyProperty PillCornerRadiusProperty =
         DependencyProperty.Register(nameof(PillCornerRadius), typeof(double), typeof(ClockPillWindow),
-            new PropertyMetadata(15.0));
+            new PropertyMetadata(13.0));
 
     public double PillCornerRadius
     {
@@ -351,7 +351,19 @@ public partial class ClockPillWindow : Window
             return new[] { new CustomPopupPlacement(new Point(x, targetSize.Height + 6), PopupPrimaryAxis.Horizontal) };
         };
         CalendarPopup.IsOpen = true;
+        AnimateCalendarIn();
         StartCalendarWatch();
+    }
+
+    private void AnimateCalendarIn()
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var dur = TimeSpan.FromMilliseconds(180);
+
+        CalendarCard.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur) { EasingFunction = ease });
+        CalendarScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.96, 1.0, dur) { EasingFunction = ease });
+        CalendarScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.96, 1.0, dur) { EasingFunction = ease });
+        CalendarSlide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-6, 0, dur) { EasingFunction = ease });
     }
 
     private void CloseCalendar()
@@ -392,7 +404,7 @@ public partial class ClockPillWindow : Window
                 CornerRadius = new CornerRadius(14),
                 Margin = new Thickness(1),
                 Background = isToday
-                    ? new SolidColorBrush(Color.FromRgb(0x2E, 0x8B, 0x92))
+                    ? new SolidColorBrush(Color.FromRgb(0x24, 0x67, 0x6D))
                     : Brushes.Transparent,
                 Child = new TextBlock
                 {
@@ -401,7 +413,7 @@ public partial class ClockPillWindow : Window
                     FontWeight = isToday ? FontWeights.SemiBold : FontWeights.Normal,
                     Foreground = isToday
                         ? new SolidColorBrush(Colors.White)
-                        : new SolidColorBrush(isWeekend ? Color.FromRgb(0x9E, 0xD0, 0xD8) : Color.FromRgb(0xF2, 0xF8, 0xF9)),
+                        : new SolidColorBrush(isWeekend ? Color.FromRgb(0x24, 0x67, 0x6D) : Color.FromRgb(0x1A, 0x31, 0x38)),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 }

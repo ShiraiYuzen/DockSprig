@@ -90,7 +90,7 @@
             <Setter Property="Effect">
                 <Setter.Value>
                     <DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270"
-                                      Opacity="0.05" Color="#000000" />
+                                      Opacity="0.04" Color="#0D262E" />
                 </Setter.Value>
             </Setter>
         </Style>
@@ -368,7 +368,7 @@
                                         MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
                                     <Border.Effect>
                                         <DropShadowEffect BlurRadius="18" ShadowDepth="3"
-                                                          Opacity="0.20" Color="#000000" />
+                                                          Opacity="0.14" Color="#0D262E" />
                                     </Border.Effect>
                                     <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
                                         <StackPanel IsItemsHost="True"
@@ -575,15 +575,15 @@
                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                 </Border>
                                             </StackPanel>
-                                            <Border Background="#A1F3FA" Width="13" Height="2" CornerRadius="1"
+                                            <Border Background="#72F0FA" Width="13" Height="2" CornerRadius="1"
                                                     HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,44,3" />
                                         </Grid>
                                         <Grid Width="76" Height="52" Margin="8,0,0,0">
-                                            <Control Style="{StaticResource ClearGlassPlate}" Tag="{Binding}" />
+                                            <Control Style="{StaticResource PillGlassPlate}" Tag="{Binding}" />
                                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <Path Data="M1,6 Q8,-1 15,6 M4,9 Q8,5 12,9 M7,12 H9" Stroke="#F3FAFA" StrokeThickness="1.5"
+                                                <Path Data="M1,6 Q8,-1 15,6 M4,9 Q8,5 12,9 M7,12 H9" Stroke="#F4FFFFFF" StrokeThickness="1.5"
                                                       HorizontalAlignment="Center" />
-                                                <TextBlock Text="中" Foreground="#F3FAFA" FontSize="11" HorizontalAlignment="Center" />
+                                                <TextBlock Text="中" Foreground="#F4FFFFFF" FontSize="11" HorizontalAlignment="Center" />
                                             </StackPanel>
                                         </Grid>
                                     </StackPanel>

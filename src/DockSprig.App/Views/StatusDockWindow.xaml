@@ -26,7 +26,7 @@
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Grid}}"
                              Value="True">
-                    <Setter Property="Background" Value="#28A8D8E0" />
+                    <Setter Property="Background" Value="#2CFFFFFF" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -64,8 +64,8 @@
                             Background="{DynamicResource MenuBgBrush}"
                             BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="1">
                         <Border.Effect>
-                            <DropShadowEffect BlurRadius="26" ShadowDepth="5"
-                                              Opacity="0.22" Color="#000000" />
+                            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Direction="270"
+                                              Opacity="0.14" Color="#0D262E" />
                         </Border.Effect>
                         <StackPanel IsItemsHost="True" />
                     </Border>
@@ -134,8 +134,8 @@
     <Grid Margin="10,6,10,10">
         <Grid x:Name="Pill">
             <Grid.Effect>
-                <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270"
-                                  Opacity="0.32" Color="#000000" />
+                <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270"
+                                  Opacity="0.16" Color="#0D262E" />
             </Grid.Effect>
 
             <!-- ① 底色 -->
@@ -145,7 +145,7 @@
                        Opacity="{Binding TintOpacity}"
                        Visibility="{Binding ShowsTint, Converter={StaticResource BoolToVisibility}}" />
 
-            <Control Style="{StaticResource ClearGlassPlate}"
+            <Control Style="{StaticResource PillGlassPlate}"
                      Tag="{Binding}"
                      Visibility="{Binding IsLiquidClear, Converter={StaticResource BoolToVisibility}}" />
 
@@ -194,6 +194,10 @@
             <StackPanel VerticalAlignment="Center"
                         HorizontalAlignment="Center"
                         Margin="12,0">
+                <StackPanel.Effect>
+                    <DropShadowEffect BlurRadius="4" ShadowDepth="0.8" Direction="270"
+                                      Opacity="0.45" Color="#081B22" />
+                </StackPanel.Effect>
 
                 <!-- 上排：设置 / Windows / 后台程序 / 电量(跨2格) / WiFi -->
                 <Grid x:Name="TopRow" Height="16" HorizontalAlignment="Center">
@@ -282,7 +286,7 @@
                                     HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Grid Width="22" Height="11" VerticalAlignment="Center">
                                 <Border CornerRadius="3.2"
-                                        BorderBrush="#8CFFFFFF"
+                                        BorderBrush="#B8FFFFFF"
                                         BorderThickness="1" />
 
                                 <Border x:Name="BatteryFill"
@@ -293,10 +297,10 @@
                                         Margin="2"
                                         Width="0" />
 
-                                <!-- 充电闪电压在填充层上，和 macOS 一致 -->
+                                <!-- 充电闪电：亮白电池条上用深青墨区分 -->
                                 <Path x:Name="ChargeBolt"
                                       Data="M12,1.2 L9,6.4 L11.6,6.4 L10.1,10.9 L15,5.6 L12.2,5.6 Z"
-                                      Fill="#14161A"
+                                      Fill="#14262D"
                                       Visibility="Collapsed" />
                             </Grid>
 
@@ -460,20 +464,34 @@
         </Grid>
     </Grid>
 
-    <!-- 面板从胶囊上方弹出（原来在顶栏是往下弹，现在位置换了，方向也要反） -->
+    <!-- 面板从胶囊上方弹出（微浮 + 轻缩放淡入） -->
     <Popup x:Name="PanelPopup"
            StaysOpen="True"
            AllowsTransparency="True"
            Placement="Absolute"
-           PopupAnimation="Fade">
-        <Border Background="#F0132229"
+           PopupAnimation="None">
+        <Border x:Name="PopupCard"
                 CornerRadius="16"
-                BorderBrush="#4DA8D8E0"
+                BorderBrush="#CCFFFFFF"
                 BorderThickness="1"
                 Padding="12"
-                Margin="0,0,0,8">
+                Margin="0,0,0,8"
+                RenderTransformOrigin="0.5,1">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0.2,1">
+                    <GradientStop Color="#C2F5FBFC" Offset="0" />
+                    <GradientStop Color="#A8E4F3F7" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="PopupScale" ScaleX="1" ScaleY="1" />
+                    <TranslateTransform x:Name="PopupSlide" Y="0" />
+                </TransformGroup>
+            </Border.RenderTransform>
             <Border.Effect>
-                <DropShadowEffect BlurRadius="26" ShadowDepth="8" Direction="270" Opacity="0.5" />
+                <DropShadowEffect BlurRadius="22" ShadowDepth="5" Direction="270"
+                                  Opacity="0.16" Color="#0D262E" />
             </Border.Effect>
 
             <views:MenuBarPanel x:Name="MenuPanel" />

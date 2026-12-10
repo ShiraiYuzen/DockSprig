@@ -21,13 +21,13 @@
         <ControlTemplate x:Key="IconTileTemplate" TargetType="ContentControl">
             <Viewbox Stretch="Uniform">
                 <Grid Width="100" Height="100">
-                    <!-- 液态玻璃底板：上亮下透 + 1.2px 白描边，模拟玻璃厚度 -->
-                    <Border CornerRadius="23.5" BorderBrush="#5CFFFFFF" BorderThickness="1.2">
+                    <!-- 通透水晶底板：极淡薄雾 + 1px 冰白亮边 -->
+                    <Border CornerRadius="23.5" BorderBrush="#8CFFFFFF" BorderThickness="1.05">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
-                                <GradientStop Color="#33FFFFFF" Offset="0" />
-                                <GradientStop Color="#17FFFFFF" Offset="0.55" />
-                                <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                <GradientStop Color="#3AFFFFFF" Offset="0" />
+                                <GradientStop Color="#14E8F7FA" Offset="0.55" />
+                                <GradientStop Color="#20D8F0F5" Offset="1" />
                             </LinearGradientBrush>
                         </Border.Background>
                     </Border>
@@ -36,13 +36,18 @@
                         <Border.Background>
                             <RadialGradientBrush GradientOrigin="0.26,0.16" Center="0.26,0.16"
                                                  RadiusX="0.85" RadiusY="0.85">
-                                <GradientStop Color="#47FFFFFF" Offset="0" />
+                                <GradientStop Color="#58FFFFFF" Offset="0" />
                                 <GradientStop Color="#00FFFFFF" Offset="1" />
                             </RadialGradientBrush>
                         </Border.Background>
                     </Border>
 
-                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <ContentPresenter.Effect>
+                            <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270"
+                                              Opacity="0.34" Color="#081C24" />
+                        </ContentPresenter.Effect>
+                    </ContentPresenter>
                 </Grid>
             </Viewbox>
         </ControlTemplate>
@@ -139,8 +144,8 @@
                             Background="{DynamicResource MenuBgBrush}"
                             BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="1">
                         <Border.Effect>
-                            <DropShadowEffect BlurRadius="26" ShadowDepth="5"
-                                              Opacity="0.22" Color="#000000" />
+                            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Direction="270"
+                                              Opacity="0.14" Color="#0D262E" />
                         </Border.Effect>
                         <StackPanel IsItemsHost="True" />
                     </Border>
@@ -248,7 +253,12 @@
 
             <Control Style="{StaticResource ClearGlassPlate}"
                      Tag="{Binding Settings}"
-                     Visibility="{Binding Settings.IsLiquidClear, Converter={StaticResource BoolToVisibility}}" />
+                     Visibility="{Binding Settings.IsLiquidClear, Converter={StaticResource BoolToVisibility}}">
+                <Control.Effect>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Direction="270"
+                                      Opacity="0.14" Color="#081B22" />
+                </Control.Effect>
+            </Control>
 
             <!-- ② 顶部聚光：光从上方压下来，在顶边内侧积成一团 -->
             <Rectangle RadiusX="{Binding Settings.CornerRadius}"
@@ -407,8 +417,8 @@
                                             <Setter Property="Visibility" Value="Collapsed" />
                                             <Setter Property="CornerRadius"
                                                     Value="{Binding DataContext.Settings.TileRadius, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
-                                            <Setter Property="Background" Value="#2EFFFFFF" />
-                                            <Setter Property="BorderBrush" Value="#3DFFFFFF" />
+                                            <Setter Property="Background" Value="#30FFFFFF" />
+                                            <Setter Property="BorderBrush" Value="#70FFFFFF" />
                                             <Setter Property="BorderThickness" Value="1" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
@@ -420,10 +430,15 @@
 
                                     <TextBlock Text="{Binding Initial}"
                                                FontWeight="SemiBold"
-                                               Foreground="#E6FFFFFF"
+                                               Foreground="#F2FFFFFF"
                                                FontSize="{Binding DataContext.Settings.PlusFontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                HorizontalAlignment="Center"
-                                               VerticalAlignment="Center" />
+                                               VerticalAlignment="Center">
+                                        <TextBlock.Effect>
+                                            <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270"
+                                                              Opacity="0.34" Color="#081C24" />
+                                        </TextBlock.Effect>
+                                    </TextBlock>
                                 </Border>
 
                                 <!-- 底板：整块画时为 null（不画）；圆形/字形图标时用图标自己的颜色补满圆角方形 -->
@@ -471,13 +486,13 @@
                             <Viewbox Stretch="Uniform"
                                      Visibility="{Binding IsBrand, Converter={StaticResource BoolToVisibility}}">
                                 <Grid Width="100" Height="100">
-                                    <!-- 液态玻璃底板 -->
-                                    <Border CornerRadius="23.5" BorderBrush="#5CFFFFFF" BorderThickness="1.2">
+                                    <!-- 通透水晶底板 -->
+                                    <Border CornerRadius="23.5" BorderBrush="#8CFFFFFF" BorderThickness="1.05">
                                         <Border.Background>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
-                                                <GradientStop Color="#33FFFFFF" Offset="0" />
-                                                <GradientStop Color="#17FFFFFF" Offset="0.55" />
-                                                <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                                <GradientStop Color="#3AFFFFFF" Offset="0" />
+                                                <GradientStop Color="#14E8F7FA" Offset="0.55" />
+                                                <GradientStop Color="#20D8F0F5" Offset="1" />
                                             </LinearGradientBrush>
                                         </Border.Background>
                                     </Border>
@@ -487,40 +502,46 @@
                                             <RadialGradientBrush GradientOrigin="0.26,0.16"
                                                                  Center="0.26,0.16"
                                                                  RadiusX="0.85" RadiusY="0.85">
-                                                <GradientStop Color="#47FFFFFF" Offset="0" />
+                                                <GradientStop Color="#58FFFFFF" Offset="0" />
                                                 <GradientStop Color="#00FFFFFF" Offset="1" />
                                             </RadialGradientBrush>
                                         </Border.Background>
                                     </Border>
 
-                                    <!-- 白色胶囊 + 三个挖空点 -->
-                                    <Border Width="64" Height="20" CornerRadius="10"
-                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                            Background="#EBFFFFFF" />
+                                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Grid.Effect>
+                                            <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270"
+                                                              Opacity="0.34" Color="#081C24" />
+                                        </Grid.Effect>
+                                        <!-- 白色胶囊 + 三个青墨挖空点 -->
+                                        <Border Width="64" Height="20" CornerRadius="10"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                Background="#F0FFFFFF" />
 
-                                    <StackPanel Orientation="Horizontal"
-                                                HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <Border Width="8" Height="8" CornerRadius="2"
-                                                Background="#4A5A6E" Margin="0,0,4,0" />
-                                        <Border Width="8" Height="8" CornerRadius="2"
-                                                Background="#4A5A6E" Margin="0,0,4,0" />
-                                        <Border Width="8" Height="8" CornerRadius="2"
-                                                Background="#4A5A6E" />
-                                    </StackPanel>
+                                        <StackPanel Orientation="Horizontal"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Border Width="8" Height="8" CornerRadius="2"
+                                                    Background="#2A5864" Margin="0,0,4,0" />
+                                            <Border Width="8" Height="8" CornerRadius="2"
+                                                    Background="#2A5864" Margin="0,0,4,0" />
+                                            <Border Width="8" Height="8" CornerRadius="2"
+                                                    Background="#2A5864" />
+                                        </StackPanel>
+                                    </Grid>
                                 </Grid>
                             </Viewbox>
 
-                            <!-- ============ 启动台（3×3 纯白点阵，液态玻璃底） ============ -->
+                            <!-- ============ 启动台（3×3 晶莹点阵，通透水晶底） ============ -->
                             <Viewbox Stretch="Uniform"
                                      Visibility="{Binding IsLaunchpad, Converter={StaticResource BoolToVisibility}}">
                                 <Grid Width="100" Height="100">
-                                    <!-- 液态玻璃底板 -->
-                                    <Border CornerRadius="23.5" BorderBrush="#5CFFFFFF" BorderThickness="1.2">
+                                    <!-- 通透水晶底板 -->
+                                    <Border CornerRadius="23.5" BorderBrush="#8CFFFFFF" BorderThickness="1.05">
                                         <Border.Background>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
-                                                <GradientStop Color="#33FFFFFF" Offset="0" />
-                                                <GradientStop Color="#17FFFFFF" Offset="0.55" />
-                                                <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                                <GradientStop Color="#3AFFFFFF" Offset="0" />
+                                                <GradientStop Color="#14E8F7FA" Offset="0.55" />
+                                                <GradientStop Color="#20D8F0F5" Offset="1" />
                                             </LinearGradientBrush>
                                         </Border.Background>
                                     </Border>
@@ -530,38 +551,42 @@
                                             <RadialGradientBrush GradientOrigin="0.26,0.16"
                                                                  Center="0.26,0.16"
                                                                  RadiusX="0.85" RadiusY="0.85">
-                                                <GradientStop Color="#47FFFFFF" Offset="0" />
+                                                <GradientStop Color="#58FFFFFF" Offset="0" />
                                                 <GradientStop Color="#00FFFFFF" Offset="1" />
                                             </RadialGradientBrush>
                                         </Border.Background>
                                     </Border>
 
-                                    <!-- 九宫格：统一白色，靠透明度拉出层次（左上最亮） -->
+                                    <!-- 九宫格：晶莹白，靠透明度拉出层次（左上最亮） -->
                                     <UniformGrid Rows="3" Columns="3"
-                                                 Width="64" Height="64"
+                                                 Width="62" Height="62"
                                                  HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <Border Background="#F2FFFFFF" CornerRadius="5" Margin="2.4" />
-                                        <Border Background="#E8FFFFFF" CornerRadius="5" Margin="2.4" />
-                                        <Border Background="#DDFFFFFF" CornerRadius="5" Margin="2.4" />
-                                        <Border Background="#E8FFFFFF" CornerRadius="5" Margin="2.4" />
-                                        <Border Background="#DDFFFFFF" CornerRadius="5" Margin="2.4" />
-                                        <Border Background="#D2FFFFFF" CornerRadius="5" Margin="2.4" />
-                                        <Border Background="#DDFFFFFF" CornerRadius="5" Margin="2.4" />
-                                        <Border Background="#D2FFFFFF" CornerRadius="5" Margin="2.4" />
-                                        <Border Background="#C7FFFFFF" CornerRadius="5" Margin="2.4" />
+                                        <UniformGrid.Effect>
+                                            <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270"
+                                                              Opacity="0.34" Color="#081C24" />
+                                        </UniformGrid.Effect>
+                                        <Border Background="#F5FFFFFF" CornerRadius="5" Margin="2.6" />
+                                        <Border Background="#E8FFFFFF" CornerRadius="5" Margin="2.6" />
+                                        <Border Background="#DCFFFFFF" CornerRadius="5" Margin="2.6" />
+                                        <Border Background="#E8FFFFFF" CornerRadius="5" Margin="2.6" />
+                                        <Border Background="#DCFFFFFF" CornerRadius="5" Margin="2.6" />
+                                        <Border Background="#CEFFFFFF" CornerRadius="5" Margin="2.6" />
+                                        <Border Background="#DCFFFFFF" CornerRadius="5" Margin="2.6" />
+                                        <Border Background="#CEFFFFFF" CornerRadius="5" Margin="2.6" />
+                                        <Border Background="#C0FFFFFF" CornerRadius="5" Margin="2.6" />
                                     </UniformGrid>
                                 </Grid>
                             </Viewbox>
 
-                            <!-- ============ Windows 菜单（四个白色方块） ============ -->
+                            <!-- ============ Windows 菜单（四个晶莹白方块） ============ -->
                             <ContentControl Template="{StaticResource IconTileTemplate}"
                                             Visibility="{Binding IsWindows, Converter={StaticResource BoolToVisibility}}">
                                 <Viewbox Width="72" Height="72">
                                     <UniformGrid Rows="2" Columns="2" Width="100" Height="100">
-                                        <Border CornerRadius="4" Margin="3" Background="#F2FFFFFF" />
+                                        <Border CornerRadius="4" Margin="3" Background="#F5FFFFFF" />
                                         <Border CornerRadius="4" Margin="3" Background="#E6FFFFFF" />
                                         <Border CornerRadius="4" Margin="3" Background="#E6FFFFFF" />
-                                        <Border CornerRadius="4" Margin="3" Background="#D9FFFFFF" />
+                                        <Border CornerRadius="4" Margin="3" Background="#D8FFFFFF" />
                                     </UniformGrid>
                                 </Viewbox>
                             </ContentControl>
@@ -574,12 +599,12 @@
                                         <!-- 屏幕轮廓 -->
                                         <Rectangle Canvas.Left="12" Canvas.Top="16" Width="76" Height="54"
                                                    RadiusX="6" RadiusY="6"
-                                                   Stroke="#EBFFFFFF" StrokeThickness="5" />
+                                                   Stroke="#F2FFFFFF" StrokeThickness="4.6" />
                                         <!-- 屏幕里一条淡光，暗示玻璃反光 -->
-                                        <Path Data="M18,24 L48,24 L24,60 L18,60 Z" Fill="#2EFFFFFF" />
+                                        <Path Data="M18,24 L48,24 L24,60 L18,60 Z" Fill="#36FFFFFF" />
                                         <!-- 支架 -->
                                         <Path Data="M50,70 L50,80 M36,82 L64,82"
-                                              Stroke="#EBFFFFFF" StrokeThickness="5"
+                                              Stroke="#F2FFFFFF" StrokeThickness="4.6"
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                                     </Canvas>
                                 </Viewbox>
@@ -589,13 +614,13 @@
                             <Viewbox Stretch="Uniform"
                                      Visibility="{Binding IsFolder, Converter={StaticResource BoolToVisibility}}">
                                 <Grid Width="100" Height="100">
-                                    <!-- 液态玻璃底板 -->
-                                    <Border CornerRadius="23.5" BorderBrush="#5CFFFFFF" BorderThickness="1.2">
+                                    <!-- 通透水晶底板 -->
+                                    <Border CornerRadius="23.5" BorderBrush="#8CFFFFFF" BorderThickness="1.05">
                                         <Border.Background>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
-                                                <GradientStop Color="#33FFFFFF" Offset="0" />
-                                                <GradientStop Color="#17FFFFFF" Offset="0.55" />
-                                                <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                                <GradientStop Color="#3AFFFFFF" Offset="0" />
+                                                <GradientStop Color="#14E8F7FA" Offset="0.55" />
+                                                <GradientStop Color="#20D8F0F5" Offset="1" />
                                             </LinearGradientBrush>
                                         </Border.Background>
                                     </Border>
@@ -605,7 +630,7 @@
                                             <RadialGradientBrush GradientOrigin="0.26,0.16"
                                                                  Center="0.26,0.16"
                                                                  RadiusX="0.85" RadiusY="0.85">
-                                                <GradientStop Color="#47FFFFFF" Offset="0" />
+                                                <GradientStop Color="#58FFFFFF" Offset="0" />
                                                 <GradientStop Color="#00FFFFFF" Offset="1" />
                                             </RadialGradientBrush>
                                         </Border.Background>
@@ -627,13 +652,17 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
 
-                                    <!-- 空文件夹：白色线条文件夹，跟整体简约风一致 -->
+                                    <!-- 空文件夹：晶莹白线条文件夹 -->
                                     <Viewbox Stretch="Uniform" Width="60" Height="60"
                                              Visibility="{Binding IsEmptyFolder, Converter={StaticResource BoolToVisibility}}">
+                                        <Viewbox.Effect>
+                                            <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270"
+                                                              Opacity="0.34" Color="#081C24" />
+                                        </Viewbox.Effect>
                                         <Path Width="24" Height="24" Stretch="Uniform"
-                                              Stroke="#EBFFFFFF" StrokeThickness="1.7"
+                                              Stroke="#F2FFFFFF" StrokeThickness="1.6"
                                               StrokeLineJoin="Round"
-                                              Fill="#1AFFFFFF"
+                                              Fill="#24FFFFFF"
                                               Data="M3,7.5a2,2 0 0 1 2-2h4.6l2.2,2.6H19a2,2 0 0 1 2,2v8.4a2,2 0 0 1-2,2H5a2,2 0 0 1-2-2z" />
                                     </Viewbox>
                                 </Grid>
@@ -694,26 +723,30 @@
                             <Viewbox Stretch="Uniform"
                                      Visibility="{Binding IsWindowList, Converter={StaticResource BoolToVisibility}}">
                                 <Grid Width="100" Height="64">
-                                    <Border CornerRadius="9" Background="#47FFFFFF"
-                                            BorderBrush="#3DFFFFFF" BorderThickness="1.5" />
+                                    <Border CornerRadius="9" Background="#36FFFFFF"
+                                            BorderBrush="#88FFFFFF" BorderThickness="1.2" />
 
                                     <!-- 3×3 网格：把剩下的摊开看 -->
                                     <Viewbox Width="30" Height="30"
                                              HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Viewbox.Effect>
+                                            <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270"
+                                                              Opacity="0.34" Color="#081C24" />
+                                        </Viewbox.Effect>
                                         <Canvas Width="23" Height="23">
-                                            <Ellipse Canvas.Left="0" Canvas.Top="0" Width="5" Height="5" Fill="#D2FFFFFF" />
-                                            <Ellipse Canvas.Left="9" Canvas.Top="0" Width="5" Height="5" Fill="#D2FFFFFF" />
-                                            <Ellipse Canvas.Left="18" Canvas.Top="0" Width="5" Height="5" Fill="#D2FFFFFF" />
-                                            <Ellipse Canvas.Left="0" Canvas.Top="9" Width="5" Height="5" Fill="#D2FFFFFF" />
-                                            <Ellipse Canvas.Left="9" Canvas.Top="9" Width="5" Height="5" Fill="#D2FFFFFF" />
-                                            <Ellipse Canvas.Left="18" Canvas.Top="9" Width="5" Height="5" Fill="#D2FFFFFF" />
-                                            <Ellipse Canvas.Left="0" Canvas.Top="18" Width="5" Height="5" Fill="#D2FFFFFF" />
-                                            <Ellipse Canvas.Left="9" Canvas.Top="18" Width="5" Height="5" Fill="#D2FFFFFF" />
-                                            <Ellipse Canvas.Left="18" Canvas.Top="18" Width="5" Height="5" Fill="#D2FFFFFF" />
+                                            <Ellipse Canvas.Left="0" Canvas.Top="0" Width="5" Height="5" Fill="#EEFFFFFF" />
+                                            <Ellipse Canvas.Left="9" Canvas.Top="0" Width="5" Height="5" Fill="#EEFFFFFF" />
+                                            <Ellipse Canvas.Left="18" Canvas.Top="0" Width="5" Height="5" Fill="#EEFFFFFF" />
+                                            <Ellipse Canvas.Left="0" Canvas.Top="9" Width="5" Height="5" Fill="#EEFFFFFF" />
+                                            <Ellipse Canvas.Left="9" Canvas.Top="9" Width="5" Height="5" Fill="#EEFFFFFF" />
+                                            <Ellipse Canvas.Left="18" Canvas.Top="9" Width="5" Height="5" Fill="#EEFFFFFF" />
+                                            <Ellipse Canvas.Left="0" Canvas.Top="18" Width="5" Height="5" Fill="#EEFFFFFF" />
+                                            <Ellipse Canvas.Left="9" Canvas.Top="18" Width="5" Height="5" Fill="#EEFFFFFF" />
+                                            <Ellipse Canvas.Left="18" Canvas.Top="18" Width="5" Height="5" Fill="#EEFFFFFF" />
                                         </Canvas>
                                     </Viewbox>
 
-                                    <Border CornerRadius="9" BorderBrush="#4DFFFFFF" BorderThickness="1.5" />
+                                    <Border CornerRadius="9" BorderBrush="#88FFFFFF" BorderThickness="1.2" />
 
                                     <!-- 折叠了几个应用（这个 1 也要显示，和普通预览的 >1 不同） -->
                                     <Border CornerRadius="6.5" Width="13" Height="13"
@@ -735,7 +768,7 @@
                             <!-- ============ 分隔线 ============ -->
                             <Grid Visibility="{Binding IsSeparator, Converter={StaticResource BoolToVisibility}}">
                                 <Border CornerRadius="0.75"
-                                        Background="#59FFFFFF"
+                                        Background="#62FFFFFF"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
                                         Width="{Binding DataContext.Settings.SeparatorWidth,
@@ -751,23 +784,23 @@
                                     <Canvas Width="100" Height="100">
                                         <!-- 提手 -->
                                         <Path Data="M39,28 L39,21 Q39,16 44,16 L56,16 Q61,16 61,21 L61,28"
-                                              Stroke="#EBFFFFFF" StrokeThickness="5"
+                                              Stroke="#F2FFFFFF" StrokeThickness="4.6"
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                               Fill="Transparent" />
 
                                         <!-- 盖子 -->
                                         <Path Data="M20,30 L80,30"
-                                              Stroke="#EBFFFFFF" StrokeThickness="5"
+                                              Stroke="#F2FFFFFF" StrokeThickness="4.6"
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
 
                                         <!-- 桶身 -->
                                         <Path Data="M26,38 L74,38 L68,84 Q67,89 62,89 L38,89 Q33,89 32,84 Z"
-                                              Stroke="#EBFFFFFF" StrokeThickness="5"
-                                              StrokeLineJoin="Round" Fill="#1AFFFFFF" />
+                                              Stroke="#F2FFFFFF" StrokeThickness="4.6"
+                                              StrokeLineJoin="Round" Fill="#24FFFFFF" />
 
                                         <!-- 桶身竖纹 -->
                                         <Path Data="M42,50 L43,77 M50,50 L50,77 M58,50 L57,77"
-                                              Stroke="#A6FFFFFF" StrokeThickness="3.4"
+                                              Stroke="#B8FFFFFF" StrokeThickness="3.2"
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                                     </Canvas>
                                 </Viewbox>
@@ -776,20 +809,20 @@
                             <!-- 运行指示：图标正下方一根胶囊条，落在 Dock 的内边距里。
                                  只变长度不变粗细；出现/消失/长短切换都走动画，避免生硬跳变 -->
                             <Rectangle x:Name="RunIndicator"
-                                       RadiusX="2" RadiusY="2"
+                                       RadiusX="1.25" RadiusY="1.25"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Bottom"
-                                       Margin="0,0,0,-7.5">
+                                       Margin="0,0,0,-6.5">
                                 <Rectangle.Style>
                                     <Style TargetType="Rectangle">
                                         <Setter Property="Width" Value="6" />
-                                        <Setter Property="Height" Value="3" />
+                                        <Setter Property="Height" Value="2.5" />
                                         <Setter Property="Opacity" Value="0" />
-                                        <Setter Property="Fill" Value="#B8EAF3F5" />
+                                        <Setter Property="Fill" Value="#B0FFFFFF" />
 
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                <Setter Property="Fill" Value="#93F2FF" />
+                                                <Setter Property="Fill" Value="#72F0FA" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding DataContext.Settings.IsClassic,
                                                                           RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -811,7 +844,7 @@
                                             <DataTrigger Binding="{Binding DataContext.Settings.IsVertical,
                                                                    RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                          Value="True">
-                                                <Setter Property="Width" Value="3" />
+                                                <Setter Property="Width" Value="2.5" />
                                                 <Setter Property="Height" Value="6" />
                                             </DataTrigger>
 

@@ -17,26 +17,60 @@
         FontFamily="Microsoft YaHei UI"
         TextOptions.TextFormattingMode="Ideal">
 
-    <!-- 紧贴 Dock 弹出的紧凑型青绿玻璃卡片，支持搜索、拖入文件、点击外部或 Esc 关闭 -->
+    <!-- 紧贴 Dock 弹出的紧凑型通透水晶玻璃卡片，支持搜索、拖入文件、点击外部或 Esc 关闭 -->
     <Border x:Name="CardBorder" Margin="14" CornerRadius="18"
-            Background="#F013222A"
-            BorderBrush="#52A8D8E0" BorderThickness="1.2"
+            BorderBrush="#CCFFFFFF" BorderThickness="1"
             AllowDrop="True"
             Drop="OnDropFiles"
-            DragOver="OnDragOverFiles">
+            DragOver="OnDragOverFiles"
+            RenderTransformOrigin="0.5,1">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0.2,1">
+                <GradientStop Color="#C2F5FBFC" Offset="0" />
+                <GradientStop Color="#A8E4F3F7" Offset="1" />
+            </LinearGradientBrush>
+        </Border.Background>
+        <Border.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform ScaleX="1" ScaleY="1" />
+                <TranslateTransform Y="0" />
+            </TransformGroup>
+        </Border.RenderTransform>
         <Border.Triggers>
             <EventTrigger RoutedEvent="Loaded">
                 <BeginStoryboard>
                     <Storyboard>
                         <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                         From="0" To="1" Duration="0:0:0.14" />
+                                         From="0" To="1" Duration="0:0:0.18">
+                            <DoubleAnimation.EasingFunction>
+                                <CubicEase EasingMode="EaseOut" />
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                         From="0.96" To="1" Duration="0:0:0.18">
+                            <DoubleAnimation.EasingFunction>
+                                <CubicEase EasingMode="EaseOut" />
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                         From="0.96" To="1" Duration="0:0:0.18">
+                            <DoubleAnimation.EasingFunction>
+                                <CubicEase EasingMode="EaseOut" />
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                         From="8" To="0" Duration="0:0:0.18">
+                            <DoubleAnimation.EasingFunction>
+                                <CubicEase EasingMode="EaseOut" />
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
                     </Storyboard>
                 </BeginStoryboard>
             </EventTrigger>
         </Border.Triggers>
         <Border.Effect>
-            <DropShadowEffect BlurRadius="26" ShadowDepth="8" Direction="270"
-                              Opacity="0.48" Color="#000000" />
+            <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270"
+                              Opacity="0.16" Color="#0D262E" />
         </Border.Effect>
 
         <Grid Margin="18,16,18,16">
@@ -50,12 +84,12 @@
             <Grid Grid.Row="0" Margin="2,0,2,12">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="TitleText"
-                               Foreground="#F2F8F9"
+                               Foreground="#12272E"
                                FontSize="15"
                                FontWeight="SemiBold"
                                VerticalAlignment="Center" />
                     <TextBlock x:Name="CountText"
-                               Foreground="#8EAAB2"
+                               Foreground="#4A656E"
                                FontSize="11.5"
                                VerticalAlignment="Center"
                                Margin="10,1,0,0" />
@@ -71,16 +105,16 @@
                         Click="OnExitClick">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bg" CornerRadius="13" Background="#1FA8D8E0"
-                                    BorderBrush="#2EA8D8E0" BorderThickness="1">
-                                <ContentPresenter TextBlock.Foreground="#E8F6F8"
+                            <Border x:Name="Bg" CornerRadius="13" Background="#1624676D"
+                                    BorderBrush="#2424676D" BorderThickness="1">
+                                <ContentPresenter TextBlock.Foreground="#1A353D"
                                                   TextBlock.FontSize="11"
                                                   HorizontalAlignment="Center"
                                                   VerticalAlignment="Center" />
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bg" Property="Background" Value="#3DA8D8E0" />
+                                    <Setter TargetName="Bg" Property="Background" Value="#2824676D" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -91,14 +125,14 @@
             <!-- ============ 搜索栏 ============ -->
             <Border Grid.Row="1" Height="34" Margin="0,0,0,12"
                     CornerRadius="10"
-                    Background="#1FA8D8E0"
+                    Background="#78FFFFFF"
                     BorderThickness="1">
                 <Border.Style>
                     <Style TargetType="Border">
-                        <Setter Property="BorderBrush" Value="#36A8D8E0" />
+                        <Setter Property="BorderBrush" Value="#70FFFFFF" />
                         <Style.Triggers>
                             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                <Setter Property="BorderBrush" Value="#6BE0EA" />
+                                <Setter Property="BorderBrush" Value="#24676D" />
                             </Trigger>
                         </Style.Triggers>
                     </Style>
@@ -112,7 +146,7 @@
                     </Grid.ColumnDefinitions>
 
                     <Path Grid.Column="0" Width="13" Height="13" Stretch="Uniform"
-                          Stroke="#9ED0D8" StrokeThickness="1.6"
+                          Stroke="#4A656E" StrokeThickness="1.6"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                           Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                           Data="M11,6.5 A4.5,4.5 0 1 1 2,6.5 A4.5,4.5 0 1 1 11,6.5 M10,10 L14,14" />
@@ -120,7 +154,7 @@
                     <Grid Grid.Column="1">
                         <TextBlock x:Name="SearchPlaceholder"
                                    Text="搜索文件夹内容"
-                                   Foreground="#8EAAB2"
+                                   Foreground="#5E7A83"
                                    FontSize="13"
                                    VerticalAlignment="Center"
                                    Margin="8,0,0,0"
@@ -129,11 +163,11 @@
                         <TextBox x:Name="SearchBox"
                                  Background="Transparent"
                                  BorderThickness="0"
-                                 Foreground="#F2F8F9"
+                                 Foreground="#12272E"
                                  FontSize="13"
                                  VerticalContentAlignment="Center"
                                  Margin="7,0,6,0"
-                                 CaretBrush="#6BE0EA"
+                                 CaretBrush="#24676D"
                                  TextChanged="OnSearchChanged" />
                     </Grid>
 
@@ -145,14 +179,14 @@
                             Click="OnClearSearchClick">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bg" CornerRadius="10" Background="#28A8D8E0">
+                                <Border x:Name="Bg" CornerRadius="10" Background="#1A24676D">
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                      TextBlock.Foreground="#E8F6F8"
+                                                      TextBlock.Foreground="#1A353D"
                                                       TextBlock.FontSize="9.5" />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bg" Property="Background" Value="#48A8D8E0" />
+                                        <Setter TargetName="Bg" Property="Background" Value="#2C24676D" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -194,7 +228,7 @@
                                                 <Setter Property="Background" Value="Transparent" />
                                                 <Style.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Background" Value="#22A8D8E0" />
+                                                        <Setter Property="Background" Value="#1A24676D" />
                                                     </Trigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -204,8 +238,8 @@
                                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                         <!-- 统一圆角磁贴（54×54，Radius=13） -->
                                         <Grid Height="54" Width="54">
-                                            <Border CornerRadius="13" Background="#28A8D8E0"
-                                                    BorderBrush="#3CA8D8E0" BorderThickness="1">
+                                            <Border CornerRadius="13" Background="#1824676D"
+                                                    BorderBrush="#3CA8CDD5" BorderThickness="1">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
                                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -218,7 +252,7 @@
                                                 </Border.Style>
                                                 <TextBlock Text="{Binding Initial}"
                                                            FontSize="21" FontWeight="SemiBold"
-                                                           Foreground="#E6F6F8"
+                                                           Foreground="#24676D"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>
 
@@ -258,7 +292,7 @@
                                         </Grid>
 
                                         <TextBlock Text="{Binding Name}"
-                                                   Foreground="#F2F8F9"
+                                                   Foreground="#12272E"
                                                    FontSize="11.5"
                                                    TextAlignment="Center"
                                                    TextTrimming="CharacterEllipsis"
@@ -273,7 +307,7 @@
 
                 <TextBlock x:Name="EmptyHint"
                            Text="文件夹还是空的 —— 把文件或程序拖进来"
-                           Foreground="#8EAAB2"
+                           Foreground="#4A656E"
                            FontSize="13"
                            TextAlignment="Center"
                            HorizontalAlignment="Center"
@@ -284,7 +318,7 @@
 
                 <TextBlock x:Name="NoResultHint"
                            Text="没有匹配的内容"
-                           Foreground="#8EAAB2"
+                           Foreground="#4A656E"
                            FontSize="13"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
