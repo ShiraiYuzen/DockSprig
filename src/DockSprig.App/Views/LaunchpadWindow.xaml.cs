@@ -35,6 +35,7 @@ public partial class LaunchpadWindow : Window
     private LaunchpadEntry? _openFolder;
     private string _keyword = string.Empty;
     private int _page;
+    private int _selectedIndex = -1;
 
     // 拖拽状态
     private LaunchpadEntry? _dragEntry;
@@ -92,12 +93,10 @@ public partial class LaunchpadWindow : Window
             {
                 foreach (var config in AppScanner.Scan(400))
                 {
-                    items.Add(new LaunchpadItem
-                    {
-                        Name = config.Name,
-                        Target = config.Target,
-                        Icon = IconExtractor.FromShortcut(config.Target)
-                    });
+                    items.Add(LaunchpadItem.Create(
+                        config.Name,
+                        config.Target,
+                        IconExtractor.FromShortcut(config.Target)));
                 }
             }
             catch (Exception ex)
@@ -219,11 +218,17 @@ public partial class LaunchpadWindow : Window
     private void OnSearchChanged(object sender, TextChangedEventArgs e)
     {
         _keyword = SearchBox.Text.Trim();
-        SearchPlaceholder.Visibility = SearchBox.Text.Length == 0
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        var empty = SearchBox.Text.Length == 0;
+        SearchPlaceholder.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        ClearSearchButton.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
 
         ApplyFilter();
+    }
+
+    private void OnClearSearchClick(object sender, RoutedEventArgs e)
+    {
+        SearchBox.Text = string.Empty;
+        SearchBox.Focus();
     }
 
     private void ApplyFilter()
@@ -288,19 +293,32 @@ public partial class LaunchpadWindow : Window
         {
             StatusText.Visibility = Visibility.Collapsed;
         }
+
+        SetSelectedIndex(_keyword.Length > 0 && _visible.Count > 0 ? 0 : -1);
     }
 
-    private void TurnPage(int delta, bool animate = true)
+    private void SetSelectedIndex(int index)
     {
-        if (_openFolder is not null) return;
+        for (var i = 0; i < _visible.Count; i++)
+        {
+            _visible[i].IsSelected = i == index;
+        }
+
+        _selectedIndex = index >= 0 && index < _visible.Count ? index : -1;
+    }
+
+    private bool TurnPage(int delta, bool animate = true)
+    {
+        if (_openFolder is not null) return false;
 
         var pageCount = Math.Max(1, (_filtered.Count + PageSize - 1) / PageSize);
         var next = Math.Clamp(_page + delta, 0, pageCount - 1);
-        if (next == _page) return;
+        if (next == _page) return false;
 
         _page = next;
         ShowPage();
         if (animate) PlayPageTransition(delta > 0 ? 1 : -1);
+        return true;
     }
 
     /// <summary>拖动超过阈值松手：当前页滑出 → 换页 → 新页从另一侧滑入。</summary>
@@ -768,12 +786,7 @@ public partial class LaunchpadWindow : Window
     {
         if (entry.Target is null) return;
 
-        folder.Items.Add(new LaunchpadItem
-        {
-            Name = entry.Name,
-            Target = entry.Target,
-            Icon = entry.Icon
-        });
+        folder.Items.Add(entry.ToItem());
 
         folder.NotifyThumbnailsChanged();
         _entries.Remove(entry);
@@ -788,8 +801,8 @@ public partial class LaunchpadWindow : Window
 
         var items = new List<LaunchpadItem>
         {
-            new() { Name = first.Name, Target = first.Target, Icon = first.Icon },
-            new() { Name = second.Name, Target = second.Target, Icon = second.Icon }
+            first.ToItem(),
+            second.ToItem()
         };
 
         var folder = LaunchpadEntry.CreateFolder("文件夹", items);
@@ -950,12 +963,10 @@ public partial class LaunchpadWindow : Window
 
             _hidden.Remove(file);
 
-            _entries.Add(LaunchpadEntry.FromApp(new LaunchpadItem
-            {
-                Name = Path.GetFileNameWithoutExtension(file),
-                Target = file,
-                Icon = IconExtractor.FromShortcut(file)
-            }));
+            _entries.Add(LaunchpadEntry.FromApp(LaunchpadItem.Create(
+                Path.GetFileNameWithoutExtension(file),
+                file,
+                IconExtractor.FromShortcut(file))));
 
             added = true;
         }
@@ -978,24 +989,77 @@ public partial class LaunchpadWindow : Window
                 e.Handled = true;
                 break;
 
-            case Key.Right:
             case Key.PageDown:
                 TurnPage(1);
                 e.Handled = true;
                 break;
 
-            case Key.Left:
             case Key.PageUp:
                 TurnPage(-1);
                 e.Handled = true;
                 break;
 
+            case Key.Down:
+                if (_visible.Count > 0)
+                {
+                    var next = _selectedIndex < 0 ? 0 : Math.Min(_visible.Count - 1, _selectedIndex + Columns);
+                    SetSelectedIndex(next);
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.Up:
+                if (_selectedIndex >= 0)
+                {
+                    var prev = _selectedIndex - Columns;
+                    SetSelectedIndex(prev >= 0 ? prev : -1);
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.Right:
+                if (_visible.Count > 0 && (_selectedIndex >= 0 || SearchBox.Text.Length == 0))
+                {
+                    if (_selectedIndex < 0)
+                    {
+                        SetSelectedIndex(0);
+                    }
+                    else if (_selectedIndex + 1 < _visible.Count)
+                    {
+                        SetSelectedIndex(_selectedIndex + 1);
+                    }
+                    else if (TurnPage(1))
+                    {
+                        SetSelectedIndex(0);
+                    }
+
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.Left:
+                if (_visible.Count > 0 && (_selectedIndex >= 0 || SearchBox.Text.Length == 0))
+                {
+                    if (_selectedIndex > 0)
+                    {
+                        SetSelectedIndex(_selectedIndex - 1);
+                    }
+                    else if (_selectedIndex == 0 && TurnPage(-1))
+                    {
+                        SetSelectedIndex(_visible.Count - 1);
+                    }
+
+                    e.Handled = true;
+                }
+                break;
+
             case Key.Enter:
                 if (_visible.Count > 0)
                 {
-                    var first = _visible[0];
-                    if (first.IsFolder) ShowFolder(first);
-                    else Launch(first.Target);
+                    var idx = _selectedIndex >= 0 && _selectedIndex < _visible.Count ? _selectedIndex : 0;
+                    var entry = _visible[idx];
+                    if (entry.IsFolder) ShowFolder(entry);
+                    else Launch(entry.Target);
                     e.Handled = true;
                 }
                 break;

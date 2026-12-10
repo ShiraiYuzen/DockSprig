@@ -28,11 +28,27 @@
         </ContextMenu>
     </Window.Resources>
 
-    <Grid x:Name="RootGrid" Background="#E51A2B34"
+    <Grid x:Name="RootGrid"
           MouseLeftButtonDown="OnRootMouseDown"
           AllowDrop="True"
           Drop="OnDropFiles"
           DragOver="OnDragOverFiles">
+        <Grid.Background>
+            <RadialGradientBrush Center="0.5,0.28" GradientOrigin="0.5,0.28" RadiusX="0.92" RadiusY="0.92">
+                <GradientStop Color="#EB182E38" Offset="0" />
+                <GradientStop Color="#F20C181F" Offset="1" />
+            </RadialGradientBrush>
+        </Grid.Background>
+        <Grid.Triggers>
+            <EventTrigger RoutedEvent="Loaded">
+                <BeginStoryboard>
+                    <Storyboard>
+                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                         From="0" To="1" Duration="0:0:0.15" />
+                    </Storyboard>
+                </BeginStoryboard>
+            </EventTrigger>
+        </Grid.Triggers>
 
         <Grid Margin="60,32,60,28">
             <Grid.RowDefinitions>
@@ -55,14 +71,16 @@
                             Click="OnExitClick">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bg" CornerRadius="9" Background="#26FFFFFF" Padding="14,8">
-                                    <ContentPresenter TextBlock.Foreground="#F2FFFFFF"
+                                <Border x:Name="Bg" CornerRadius="10" Background="#1FA8D8E0"
+                                        BorderBrush="#36A8D8E0" BorderThickness="1"
+                                        Padding="14,8">
+                                    <ContentPresenter TextBlock.Foreground="#F2F8F9"
                                                       TextBlock.FontSize="12.5"
                                                       HorizontalAlignment="Center" />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bg" Property="Background" Value="#4DFFFFFF" />
+                                        <Setter TargetName="Bg" Property="Background" Value="#38A8D8E0" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -77,13 +95,15 @@
                             Click="OnBackClick">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bg" CornerRadius="9" Background="#26FFFFFF" Padding="14,8">
-                                    <ContentPresenter TextBlock.Foreground="#F2FFFFFF"
+                                <Border x:Name="Bg" CornerRadius="10" Background="#1FA8D8E0"
+                                        BorderBrush="#36A8D8E0" BorderThickness="1"
+                                        Padding="14,8">
+                                    <ContentPresenter TextBlock.Foreground="#F2F8F9"
                                                       TextBlock.FontSize="13" />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bg" Property="Background" Value="#3DFFFFFF" />
+                                        <Setter TargetName="Bg" Property="Background" Value="#38A8D8E0" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -91,30 +111,77 @@
                     </Button>
                 </StackPanel>
 
-                <Border Width="380" Height="42"
-                        CornerRadius="11"
-                        Background="#2EFFFFFF"
-                        BorderBrush="#3DFFFFFF"
+                <!-- 搜索框：青绿半透玻璃 + 放大镜 + 一键清空 -->
+                <Border Width="400" Height="42"
+                        CornerRadius="13"
+                        Background="#22A8D8E0"
                         BorderThickness="1"
                         HorizontalAlignment="Center">
-                    <Grid>
-                        <TextBlock x:Name="SearchPlaceholder"
-                                   Text="搜索"
-                                   Foreground="#B0FFFFFF"
-                                   FontSize="15"
-                                   VerticalAlignment="Center"
-                                   Margin="16,0,0,0"
-                                   IsHitTestVisible="False" />
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="BorderBrush" Value="#3CA8D8E0" />
+                            <Style.Triggers>
+                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                    <Setter Property="BorderBrush" Value="#6BE0EA" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
 
-                        <TextBox x:Name="SearchBox"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 Foreground="#F2FFFFFF"
-                                 FontSize="15"
-                                 VerticalContentAlignment="Center"
-                                 Margin="15,0,15,0"
-                                 CaretBrush="White"
-                                 TextChanged="OnSearchChanged" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Path Grid.Column="0" Width="15" Height="15" Stretch="Uniform"
+                              Stroke="#9ED0D8" StrokeThickness="1.7"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Margin="15,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                              Data="M11,6.5 A4.5,4.5 0 1 1 2,6.5 A4.5,4.5 0 1 1 11,6.5 M10,10 L14,14" />
+
+                        <Grid Grid.Column="1">
+                            <TextBlock x:Name="SearchPlaceholder"
+                                       Text="搜索应用"
+                                       Foreground="#9ED0D8"
+                                       FontSize="14.5"
+                                       VerticalAlignment="Center"
+                                       Margin="10,0,0,0"
+                                       IsHitTestVisible="False" />
+
+                            <TextBox x:Name="SearchBox"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Foreground="#F2F8F9"
+                                     FontSize="14.5"
+                                     VerticalContentAlignment="Center"
+                                     Margin="9,0,8,0"
+                                     CaretBrush="#6BE0EA"
+                                     TextChanged="OnSearchChanged" />
+                        </Grid>
+
+                        <Button x:Name="ClearSearchButton" Grid.Column="2"
+                                Content="✕" Width="24" Height="24"
+                                Margin="0,0,8,0" VerticalAlignment="Center"
+                                Visibility="Collapsed" Cursor="Hand"
+                                Focusable="False" ToolTip="清空搜索"
+                                Click="OnClearSearchClick">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bg" CornerRadius="12" Background="#28A8D8E0">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                          TextBlock.Foreground="#E8F6F8"
+                                                          TextBlock.FontSize="10.5" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bg" Property="Background" Value="#48A8D8E0" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
                     </Grid>
                 </Border>
             </Grid>
@@ -152,17 +219,22 @@
                                     </Style>
                                 </Grid.Style>
 
-                                <!-- 悬停 / 拖拽落点高亮 -->
-                                <Border CornerRadius="16" Margin="4">
+                                <!-- 悬停 / 拖拽落点 / 键盘选中高亮 -->
+                                <Border CornerRadius="16" Margin="4" BorderThickness="1.2">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Background" Value="Transparent" />
+                                            <Setter Property="BorderBrush" Value="Transparent" />
                                             <Style.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="#1FFFFFFF" />
+                                                    <Setter Property="Background" Value="#20A8D8E0" />
                                                 </Trigger>
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="Background" Value="#336BE0EA" />
+                                                    <Setter Property="BorderBrush" Value="#806BE0EA" />
+                                                </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
-                                                    <Setter Property="Background" Value="#3DFFFFFF" />
+                                                    <Setter Property="Background" Value="#426BE0EA" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -172,15 +244,69 @@
                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
 
                                     <Grid Height="74" Width="74">
-                                        <!-- 应用图标 -->
-                                        <Image Source="{Binding Icon}"
-                                               Stretch="Uniform"
-                                               RenderOptions.BitmapScalingMode="HighQuality"
-                                               Visibility="{Binding IsApp, Converter={StaticResource BoolToVisibility}}" />
+                                        <!-- 应用图标：和 Dock 一样走 IconAnalyzer 统一圆角磁贴（Radius=17） -->
+                                        <Grid Visibility="{Binding IsApp, Converter={StaticResource BoolToVisibility}}">
+                                            <!-- 无图标兜底：显示名字首字 -->
+                                            <Border CornerRadius="17" Background="#28A8D8E0"
+                                                    BorderBrush="#3CA8D8E0" BorderThickness="1">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding Initial}"
+                                                           FontSize="28" FontWeight="SemiBold"
+                                                           Foreground="#E6F6F8"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
 
-                                        <!-- 文件夹：2×2 缩略图 -->
+                                            <!-- 同色或对比色底板 -->
+                                            <Rectangle RadiusX="17" RadiusY="17" Fill="{Binding PlateBrush}" />
+
+                                            <!-- 整块铺满裁圆角 -->
+                                            <Rectangle RadiusX="17" RadiusY="17">
+                                                <Rectangle.Style>
+                                                    <Style TargetType="Rectangle">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Fill}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Rectangle.Style>
+                                                <Rectangle.Fill>
+                                                    <ImageBrush ImageSource="{Binding Icon}" Stretch="UniformToFill" />
+                                                </Rectangle.Fill>
+                                            </Rectangle>
+
+                                            <!-- 细字形内嵌 -->
+                                            <Image Source="{Binding Icon}"
+                                                   Stretch="Uniform"
+                                                   Margin="10"
+                                                   RenderOptions.BitmapScalingMode="HighQuality">
+                                                <Image.Style>
+                                                    <Style TargetType="Image">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Inset}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Image.Style>
+                                            </Image>
+                                        </Grid>
+
+                                        <!-- 文件夹：青绿玻璃底板 + 2×2 圆角缩略图 -->
                                         <Grid Visibility="{Binding IsFolder, Converter={StaticResource BoolToVisibility}}">
-                                            <Border CornerRadius="16" Background="#26FFFFFF" />
+                                            <Border CornerRadius="17" Background="#24A8D8E0"
+                                                    BorderBrush="#46A8D8E0" BorderThickness="1" />
                                             <ItemsControl ItemsSource="{Binding Thumbnails}" Margin="9">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
@@ -189,10 +315,39 @@
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Image Source="{Binding Icon}"
-                                                               Margin="2"
-                                                               Stretch="Uniform"
-                                                               RenderOptions.BitmapScalingMode="HighQuality" />
+                                                        <Grid Margin="2">
+                                                            <Rectangle RadiusX="5" RadiusY="5" Fill="{Binding PlateBrush}" />
+                                                            <Rectangle RadiusX="5" RadiusY="5">
+                                                                <Rectangle.Style>
+                                                                    <Style TargetType="Rectangle">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Fill}" Value="True">
+                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Rectangle.Style>
+                                                                <Rectangle.Fill>
+                                                                    <ImageBrush ImageSource="{Binding Icon}" Stretch="UniformToFill" />
+                                                                </Rectangle.Fill>
+                                                            </Rectangle>
+                                                            <Image Source="{Binding Icon}"
+                                                                   Margin="3"
+                                                                   Stretch="Uniform"
+                                                                   RenderOptions.BitmapScalingMode="HighQuality">
+                                                                <Image.Style>
+                                                                    <Style TargetType="Image">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Inset}" Value="True">
+                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Image.Style>
+                                                            </Image>
+                                                        </Grid>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
@@ -200,7 +355,7 @@
                                     </Grid>
 
                                     <TextBlock Text="{Binding Name}"
-                                               Foreground="#F2FFFFFF"
+                                               Foreground="#F2F8F9"
                                                FontSize="12"
                                                TextAlignment="Center"
                                                TextTrimming="CharacterEllipsis"
@@ -214,7 +369,7 @@
 
                 <TextBlock x:Name="StatusText"
                            Text="正在扫描已安装的应用…"
-                           Foreground="#99FFFFFF"
+                           Foreground="#9ED0D8"
                            FontSize="15"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
@@ -226,20 +381,22 @@
                                Width="3"
                                Height="120"
                                RadiusX="1.5" RadiusY="1.5"
-                               Fill="#F2FFFFFF"
+                               Fill="#6BE0EA"
                                Visibility="Collapsed" />
                 </Canvas>
 
                 <!-- 文件夹里往外拖时的提示 -->
                 <Border x:Name="DragOutHint"
                         Visibility="Collapsed"
-                        Background="#E6323236"
+                        Background="#EB15242B"
+                        BorderBrush="#4DA8D8E0"
+                        BorderThickness="1"
                         CornerRadius="10"
                         Padding="14,7"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Bottom"
                         Margin="0,0,0,10">
-                    <TextBlock Text="松开移出文件夹" Foreground="#FFFFFFFF" FontSize="13" />
+                    <TextBlock Text="松开移出文件夹" Foreground="#F2F8F9" FontSize="13" />
                 </Border>
             </Grid>
 
@@ -259,10 +416,10 @@
                         <Ellipse Width="8" Height="8" Margin="5,0">
                             <Ellipse.Style>
                                 <Style TargetType="Ellipse">
-                                    <Setter Property="Fill" Value="#40FFFFFF" />
+                                    <Setter Property="Fill" Value="#48A8D8E0" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                            <Setter Property="Fill" Value="#F2FFFFFF" />
+                                            <Setter Property="Fill" Value="#F2F8F9" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>

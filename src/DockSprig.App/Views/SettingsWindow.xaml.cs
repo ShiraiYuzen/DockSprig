@@ -2,6 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using DockSprig.Core;
 using DockSprig.Models;
 using DockSprig.Services;
 
@@ -13,6 +16,7 @@ public partial class SettingsWindow : Window
 
     /// <summary>打开之后改过东西没有。没改过就不出现「保存」按钮。</summary>
     private bool _dirty;
+    private bool _recordingHotkey;
 
     private System.Windows.Threading.DispatcherTimer? _savedHintTimer;
 
@@ -33,14 +37,18 @@ public partial class SettingsWindow : Window
         _settings.PropertyChanged += OnAnySettingChanged;
         Closing += OnWindowClosing;
 
-        // Esc 关窗：系统标题栏也有 ×，但调参数时手一般还在键盘上
-        PreviewKeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape) Close();
-        };
+        // Win11：把系统标题栏染成和页面一致的颜色（旧系统调用失败会被忽略）
+        SourceInitialized += (_, _) => ApplyTitleBarTheme();
+
+        // 录快捷键时优先拦截按键，不让 Esc 把设置窗关掉
+        PreviewKeyDown += OnWindowPreviewKeyDown;
 
         // 小屏 / 4:3 屏上 880×668 可能装不下，先按工作区收一下再居中
-        Loaded += (_, _) => CenterAt(Width, Height);
+        Loaded += (_, _) =>
+        {
+            CenterAt(Width, Height);
+            RefreshHotkeyHint();
+        };
 
         // 窗口有最大尺寸（卡片横着铺满 1920 屏会很难看）。
         // 但系统「最大化」只看显示器尺寸，压到最大尺寸后会把窗口钉在 -8,-8 上，
@@ -53,6 +61,33 @@ public partial class SettingsWindow : Window
             CenterAt(MaxWidth, MaxHeight);
         };
     }
+
+    /// <summary>用当前主题的页面底色 / 主文字色给标题栏染色（Win11 22000+ 才生效）。</summary>
+    private void ApplyTitleBarTheme()
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+
+            var back = ResolveColor("UiPageBgBrush", Color.FromRgb(0xF6, 0xF8, 0xF6));
+            var text = ResolveColor("UiTextPrimaryBrush", Color.FromRgb(0x18, 0x28, 0x2C));
+
+            // COLORREF 是 0x00BBGGRR
+            var caption = back.R | (back.G << 8) | (back.B << 16);
+            var foreground = text.R | (text.G << 8) | (text.B << 16);
+
+            NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_CAPTION_COLOR, ref caption, sizeof(int));
+            NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_TEXT_COLOR, ref foreground, sizeof(int));
+        }
+        catch
+        {
+            // 旧系统没有这两个属性，保持系统默认标题栏
+        }
+    }
+
+    private Color ResolveColor(string key, Color fallback) =>
+        TryFindResource(key) is SolidColorBrush brush ? brush.Color : fallback;
 
     /// <summary>按给定尺寸摆到当前屏幕工作区正中（尺寸超出工作区时先收进来）。</summary>
     private void CenterAt(double width, double height)
@@ -150,6 +185,7 @@ public partial class SettingsWindow : Window
                 _settings.IconGap = defaults.IconGap;
                 _settings.BottomMargin = defaults.BottomMargin;
                 _settings.MagnifyMaxScale = defaults.MagnifyMaxScale;
+                _settings.AutoHideMode = defaults.AutoHideMode;
                 break;
 
             case 2: // 图标
@@ -163,6 +199,7 @@ public partial class SettingsWindow : Window
                 _settings.TopMode = defaults.TopMode;
                 _settings.ShowBackgroundAppsButton = defaults.ShowBackgroundAppsButton;
                 _settings.ShowBatteryPercent = defaults.ShowBatteryPercent;
+                _settings.ShowBrightnessIcon = defaults.ShowBrightnessIcon;
                 break;
 
             case 3: // 系统
@@ -171,12 +208,16 @@ public partial class SettingsWindow : Window
                 _settings.PauseMode = defaults.PauseMode;
                 _settings.ShowIsland = defaults.ShowIsland;
                 _settings.IslandFixed = defaults.IslandFixed;
+                _settings.IslandShowDate = defaults.IslandShowDate;
+                _settings.IslandClickThrough = defaults.IslandClickThrough;
                 _settings.IslandWidth = defaults.IslandWidth;
                 _settings.IslandHeight = defaults.IslandHeight;
                 _settings.IslandPlayerWidth = defaults.IslandPlayerWidth;
                 _settings.IslandPlayerHeight = defaults.IslandPlayerHeight;
                 _settings.IslandX = defaults.IslandX;
                 _settings.IslandY = defaults.IslandY;
+                _settings.LaunchpadHotkeyEnabled = defaults.LaunchpadHotkeyEnabled;
+                _settings.LaunchpadHotkey = defaults.LaunchpadHotkey;
                 break;
 
             // case 4（关于）没有可恢复的项
@@ -209,6 +250,7 @@ public partial class SettingsWindow : Window
         _settings.IconGap = defaults.IconGap;
         _settings.BottomMargin = defaults.BottomMargin;
         _settings.MagnifyMaxScale = defaults.MagnifyMaxScale;
+        _settings.AutoHideMode = defaults.AutoHideMode;
 
         _settings.ShowBrandIcon = defaults.ShowBrandIcon;
         _settings.ShowWindowsIcon = defaults.ShowWindowsIcon;
@@ -220,6 +262,7 @@ public partial class SettingsWindow : Window
         _settings.TopMode = defaults.TopMode;
         _settings.ShowBackgroundAppsButton = defaults.ShowBackgroundAppsButton;
         _settings.ShowBatteryPercent = defaults.ShowBatteryPercent;
+        _settings.ShowBrightnessIcon = defaults.ShowBrightnessIcon;
 
         _settings.HideTaskbar = defaults.HideTaskbar;
         _settings.HideDesktopIcons = defaults.HideDesktopIcons;
@@ -227,12 +270,16 @@ public partial class SettingsWindow : Window
 
         _settings.ShowIsland = defaults.ShowIsland;
         _settings.IslandFixed = defaults.IslandFixed;
+        _settings.IslandShowDate = defaults.IslandShowDate;
+        _settings.IslandClickThrough = defaults.IslandClickThrough;
         _settings.IslandWidth = defaults.IslandWidth;
         _settings.IslandHeight = defaults.IslandHeight;
         _settings.IslandPlayerWidth = defaults.IslandPlayerWidth;
         _settings.IslandPlayerHeight = defaults.IslandPlayerHeight;
         _settings.IslandX = defaults.IslandX;
         _settings.IslandY = defaults.IslandY;
+        _settings.LaunchpadHotkeyEnabled = defaults.LaunchpadHotkeyEnabled;
+        _settings.LaunchpadHotkey = defaults.LaunchpadHotkey;
     }
 
     private void OnOpenSettingsFolder(object sender, RoutedEventArgs e) =>
@@ -341,6 +388,70 @@ public partial class SettingsWindow : Window
         _settings.IslandPlayerHeight = 34;
     }
 
+    // ---------------- 启动台快捷键录制 ----------------
+
+    private void OnRecordHotkeyClick(object sender, RoutedEventArgs e)
+    {
+        _recordingHotkey = !_recordingHotkey;
+        if (_recordingHotkey)
+        {
+            HotkeyButton.Content = "请按下快捷键…";
+            HotkeyStatusHint.Text = "按下新的组合键（如 Alt+Space / Ctrl+Alt+L），按 Esc 取消";
+        }
+        else
+        {
+            HotkeyButton.Content = _settings.LaunchpadHotkey;
+            RefreshHotkeyHint();
+        }
+    }
+
+    private void OnResetHotkeyClick(object sender, RoutedEventArgs e)
+    {
+        _recordingHotkey = false;
+        _settings.LaunchpadHotkey = "Alt+Space";
+        HotkeyButton.Content = _settings.LaunchpadHotkey;
+        Dispatcher.BeginInvoke(RefreshHotkeyHint, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!_recordingHotkey)
+        {
+            if (e.Key == Key.Escape) Close();
+            return;
+        }
+
+        e.Handled = true;
+
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.Escape)
+        {
+            _recordingHotkey = false;
+            HotkeyButton.Content = _settings.LaunchpadHotkey;
+            RefreshHotkeyHint();
+            return;
+        }
+
+        var gesture = GlobalHotkeyService.FormatGesture(Keyboard.Modifiers, key);
+        if (gesture is null) return;
+
+        _recordingHotkey = false;
+        _settings.LaunchpadHotkey = gesture;
+        HotkeyButton.Content = gesture;
+        Dispatcher.BeginInvoke(RefreshHotkeyHint, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void RefreshHotkeyHint()
+    {
+        if (!string.IsNullOrEmpty(GlobalHotkeyService.LastError))
+        {
+            HotkeyStatusHint.Text = GlobalHotkeyService.LastError;
+            return;
+        }
+
+        HotkeyStatusHint.Text = "点击左侧按键后直接按下新组合键（至少包含 Ctrl / Alt / Shift / Win 之一），Esc 取消";
+    }
+
     // ---------------- 保存 ----------------
 
     /// <summary>
@@ -349,6 +460,17 @@ public partial class SettingsWindow : Window
     /// </summary>
     private void OnAnySettingChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        // 切换外观后主题字典已被替换，标题栏跟着重新染一次
+        if (e.PropertyName == nameof(AppSettings.Style))
+        {
+            Dispatcher.BeginInvoke(ApplyTitleBarTheme, System.Windows.Threading.DispatcherPriority.Background);
+        }
+
+        if (e.PropertyName is nameof(AppSettings.LaunchpadHotkeyEnabled) or nameof(AppSettings.LaunchpadHotkey))
+        {
+            Dispatcher.BeginInvoke(RefreshHotkeyHint, System.Windows.Threading.DispatcherPriority.Background);
+        }
+
         if (_dirty) return;
 
         _dirty = true;

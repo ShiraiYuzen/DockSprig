@@ -20,16 +20,19 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" CornerRadius="7" Background="#0A84FF"
+                        <Border x:Name="Bg" CornerRadius="7" Background="{DynamicResource UiAccentBrush}"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#0071E3" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource UiAccentHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#0063C8" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource UiAccentPressedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource UiAccentDisabledBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -38,19 +41,19 @@
         </Style>
 
         <Style x:Key="DialogSecondaryButton" TargetType="Button">
-            <Setter Property="Foreground" Value="#1C1C1E" />
+            <Setter Property="Foreground" Value="{DynamicResource UiTextPrimaryBrush}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bg" CornerRadius="7"
-                                Background="White" BorderBrush="#DCDCE1" BorderThickness="1"
+                                Background="{DynamicResource UiFieldBgBrush}" BorderBrush="{DynamicResource UiFieldBorderBrush}" BorderThickness="1"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#F4F4F6" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource UiTabSelectedBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -60,8 +63,18 @@
     </Window.Resources>
 
     <!-- 跟设置页同一套「浮起来的小卡片」：无边框 + 圆角 + 投影 -->
-    <Border Margin="14" CornerRadius="12" Background="#FFFFFF"
-            BorderThickness="1" BorderBrush="#1A000000">
+    <Border Margin="14" CornerRadius="12" Background="{DynamicResource UiPageBgBrush}"
+            BorderThickness="1" BorderBrush="{DynamicResource UiCardBorderBrush}">
+        <Border.Triggers>
+            <EventTrigger RoutedEvent="Loaded">
+                <BeginStoryboard>
+                    <Storyboard>
+                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                         From="0" To="1" Duration="0:0:0.16" />
+                    </Storyboard>
+                </BeginStoryboard>
+            </EventTrigger>
+        </Border.Triggers>
         <Border.Effect>
             <DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270"
                               Opacity="0.24" Color="#000000" />
@@ -80,17 +93,28 @@
                        Text="重命名"
                        FontSize="14"
                        FontWeight="SemiBold"
-                       Foreground="#1C1C1E"
+                       Foreground="{DynamicResource UiTextPrimaryBrush}"
                        MouseLeftButtonDown="OnTitleBarDrag" />
 
             <Border Grid.Row="1" Margin="0,14,0,0"
-                    CornerRadius="8" Background="#F2F2F5"
-                    BorderBrush="#DCDCE1" BorderThickness="1"
+                    CornerRadius="8" Background="{DynamicResource UiFieldBgBrush}"
+                    BorderThickness="1"
                     Padding="10,7">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="BorderBrush" Value="{DynamicResource UiFieldBorderBrush}" />
+                        <Style.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <TextBox x:Name="ValueBox"
                          Background="Transparent"
                          BorderThickness="0"
-                         Foreground="#1C1C1E"
+                         Foreground="{DynamicResource UiTextPrimaryBrush}"
+                         CaretBrush="{DynamicResource UiTextPrimaryBrush}"
                          FontSize="13"
                          VerticalContentAlignment="Center"
                          TextChanged="OnValueChanged" />

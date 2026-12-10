@@ -13,20 +13,27 @@
         MouseLeftButtonDown="OnDrag">
 
     <Window.Resources>
+        <!-- 和主程序「Clear」主题同一套青绿浅色配色 -->
+        <SolidColorBrush x:Key="PageBg" Color="#F6F8F6" />
+        <SolidColorBrush x:Key="CardBorder" Color="#D9E5E1" />
+        <SolidColorBrush x:Key="TextPrimary" Color="#18282C" />
+        <SolidColorBrush x:Key="TextSecondary" Color="#42565C" />
+        <SolidColorBrush x:Key="Accent" Color="#24676D" />
+
         <Style x:Key="GhostButton" TargetType="Button">
-            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Foreground" Value="#18282C" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" CornerRadius="7" Background="Transparent"
-                                BorderThickness="1" BorderBrush="#33FFFFFF"
+                        <Border x:Name="Bg" CornerRadius="7" Background="#F0F5F2"
+                                BorderThickness="1" BorderBrush="#D3E1DC"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#18FFFFFF" />
+                                <Setter TargetName="Bg" Property="Background" Value="#DCECEA" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.5" />
@@ -43,17 +50,19 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" CornerRadius="7" Background="#0A84FF"
+                        <Border x:Name="Bg" CornerRadius="7" Background="#24676D"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#0071E3" />
+                                <Setter TargetName="Bg" Property="Background" Value="#1D565C" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#16454A" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bg" Property="Background" Value="#2F6FA8" />
-                                <Setter Property="Opacity" Value="0.85" />
+                                <Setter TargetName="Bg" Property="Background" Value="#84AEB2" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -62,19 +71,19 @@
         </Style>
 
         <Style x:Key="DangerButton" TargetType="Button">
-            <Setter Property="Foreground" Value="#FF8A8A" />
+            <Setter Property="Foreground" Value="#C0392B" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bg" CornerRadius="7" Background="Transparent"
-                                BorderThickness="1" BorderBrush="#33FF6B6B"
+                                BorderThickness="1" BorderBrush="#E8C5C2"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#18FF6B6B" />
+                                <Setter TargetName="Bg" Property="Background" Value="#FCECEB" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.5" />
@@ -86,11 +95,11 @@
         </Style>
     </Window.Resources>
 
-    <Border Margin="14" CornerRadius="14" Background="#FF1E1E24"
-            BorderThickness="1" BorderBrush="#33FFFFFF">
+    <Border Margin="14" CornerRadius="14" Background="{StaticResource PageBg}"
+            BorderThickness="1" BorderBrush="{StaticResource CardBorder}">
         <Border.Effect>
             <DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270"
-                              Opacity="0.45" Color="#000000" />
+                              Opacity="0.28" Color="#000000" />
         </Border.Effect>
 
         <Grid Margin="26,20,26,20">
@@ -103,54 +112,79 @@
 
             <!-- 抬头 -->
             <StackPanel Grid.Row="0" Orientation="Horizontal">
-                <Border Width="42" Height="42" CornerRadius="11" VerticalAlignment="Top">
+                <Border Width="42" Height="42" CornerRadius="11" VerticalAlignment="Top"
+                        BorderBrush="#45FFFFFF" BorderThickness="1">
                     <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#5AC8FA" Offset="0" />
-                            <GradientStop Color="#0A84FF" Offset="1" />
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                            <GradientStop Color="#4DA6AA" Offset="0" />
+                            <GradientStop Color="#24676D" Offset="0.55" />
+                            <GradientStop Color="#17464B" Offset="1" />
                         </LinearGradientBrush>
                     </Border.Background>
-                    <TextBlock Text="A" FontSize="21" FontWeight="Bold" Foreground="White"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border Width="26" Height="9" CornerRadius="4.5" Background="#F0FFFFFF"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Ellipse Width="2.8" Height="2.8" Fill="#24676D" Margin="0,0,2.6,0" />
+                            <Ellipse Width="2.8" Height="2.8" Fill="#24676D" Margin="0,0,2.6,0" />
+                            <Ellipse Width="2.8" Height="2.8" Fill="#24676D" />
+                        </StackPanel>
+                    </Border>
                 </Border>
                 <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="TitleText" Text="安装 DockSprig" FontSize="17" FontWeight="SemiBold" Foreground="White" />
-                    <TextBlock x:Name="SubtitleText" Text="选择安装位置，其余自动完成" FontSize="12" Margin="0,3,0,0" Foreground="#99FFFFFF" />
+                    <TextBlock x:Name="TitleText" Text="安装 DockSprig" FontSize="17" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock x:Name="SubtitleText" Text="选择安装位置，其余自动完成" FontSize="12" Margin="0,3,0,0"
+                               Foreground="{StaticResource TextSecondary}" />
                 </StackPanel>
             </StackPanel>
 
             <!-- ============ 安装视图（首次安装） ============ -->
             <StackPanel x:Name="InstallView" Grid.Row="1" Margin="0,18,0,0">
-                <TextBlock Text="安装位置" FontSize="12.5" Foreground="#CCFFFFFF" />
+                <TextBlock Text="安装位置" FontSize="12.5" Foreground="{StaticResource TextSecondary}" />
                 <Grid Margin="0,8,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBox x:Name="PathBox" Grid.Column="0" Padding="10,8"
-                             VerticalContentAlignment="Center"
-                             Background="#14FFFFFF" BorderBrush="#33FFFFFF" BorderThickness="1"
-                             Foreground="White" CaretBrush="White" />
+                    <Border Grid.Column="0" CornerRadius="8" Background="#FFFFFF"
+                            BorderThickness="1" Padding="10,8">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="#D3E1DC" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter Property="BorderBrush" Value="#24676D" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBox x:Name="PathBox"
+                                 Background="Transparent" BorderThickness="0"
+                                 VerticalContentAlignment="Center"
+                                 Foreground="#18282C" CaretBrush="#18282C" />
+                    </Border>
                     <Button x:Name="BrowseButton" Grid.Column="1" Content="浏览…" Margin="8,0,0,0" Padding="16,8"
                             Style="{StaticResource GhostButton}" Click="OnBrowse" />
                 </Grid>
                 <TextBlock x:Name="StatusText" Text="" FontSize="12" Margin="0,14,0,0"
-                           Foreground="#99FFFFFF" TextWrapping="Wrap" />
+                           Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
             </StackPanel>
 
             <!-- ============ 已安装视图（检测到已装） ============ -->
             <StackPanel x:Name="InstalledView" Grid.Row="1" Margin="0,20,0,0" Visibility="Collapsed">
                 <TextBlock Text="DockSprig 已经安装在这台电脑上了，无需重复安装。" FontSize="12.5"
-                           Foreground="#E6FFFFFF" TextWrapping="Wrap" />
-                <Border Margin="0,12,0,0" CornerRadius="9" Background="#12FFFFFF" Padding="12,10">
+                           Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" />
+                <Border Margin="0,12,0,0" CornerRadius="9" Background="#FFFFFF"
+                        BorderThickness="1" BorderBrush="#D9E5E1" Padding="12,10">
                     <StackPanel>
-                        <TextBlock Text="安装位置" FontSize="11" Foreground="#7FFFFFFF" />
+                        <TextBlock Text="安装位置" FontSize="11" Foreground="#52676B" />
                         <TextBlock x:Name="InstalledPathText" Text="" FontSize="12.5" Margin="0,4,0,0"
-                                   Foreground="#F2FFFFFF" TextWrapping="Wrap" />
+                                   Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
                 <TextBlock x:Name="InstalledStatusText" Text="" FontSize="12" Margin="0,14,0,0"
-                           Foreground="#99FFFFFF" TextWrapping="Wrap" />
+                           Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
             </StackPanel>
 
             <!-- 底部按钮 -->

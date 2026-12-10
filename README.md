@@ -3,7 +3,7 @@
 > 把 macOS 的桌面质感搬到 Windows：Dock、顶部菜单栏、液态玻璃、圆角、启动台。
 > 不动系统底层，只换你看到的那一层。
 
-**当前源码版本：1.0.0** · 两种形态任选：单文件便携版 / 安装版 · 目标机器不用装 .NET
+**当前源码版本：1.1.0** · 两种形态任选：单文件便携版 / 安装版 · 目标机器不用装 .NET
 
 ![Release](https://img.shields.io/github/v/release/ShiraiYuzen/DockSprig?label=release&color=blue)
 ![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6)
@@ -25,11 +25,11 @@
 
 ![使用 Windows 自带应用演示启动台网格](docs/screenshots/launchpad.png)
 
-## 1.0.0 · 透明玻璃界面
+## 1.1.0 · 青绿玻璃统一与交互升级
 
-- Dock 和状态胶囊采用可调透明度的玻璃底板和双层细亮边，前台应用以水蓝短线标记。
-- 状态胶囊按可见图标自适应分成两排，启动台每页固定为 7 列 × 4 行。
-- 设置页使用浅色配色，「外观」可即时预览玻璃透明度和圆角。
+- 全应用（Dock、灵动岛、状态胶囊、弹出面板、启动台、紧凑文件夹弹层、设置页、弹窗与安装器）统一采用 DockSprig 青绿玻璃视觉语言与自定义玻璃 Tooltip / 细滚动条。
+- 启动台与文件夹图标全部统一圆角磁贴化，Dock 文件夹改为紧贴图标弹出的紧凑玻璃卡片。
+- 新增 Dock 边缘自动隐藏（关闭 / 智能遮挡隐藏 / 始终自动隐藏）、灵动岛迷你月历与专辑封面、启动台全局快捷键（默认 `Alt+Space`）与方向键直启、以及独立亮度调节和电池详情面板。
 
 ## 它是什么
 
@@ -50,13 +50,13 @@ Windows 的原生桌面已经很好用，但视觉语言停在另一个时代。
 
 ## 功能一览
 
-- **Dock 底座**：磁贴图标、悬停放大 + 邻居让位、运行指示条、拖拽排序、文件夹分组、四边停靠（上 / 下 / 左 / 右）、自动沉浮策略
-- **顶部时间胶囊**：时钟；播放音乐时自动拉宽成播放条（SMTC 媒体控制：上一首 / 暂停 / 下一首）
-- **右侧状态胶囊**：设置、电源、后台程序、电量、WiFi、蓝牙、音量、输入法，按可见图标自适应分行
+- **Dock 底座**：磁贴图标、悬停放大 + 邻居让位、运行指示条、拖拽排序、紧凑玻璃文件夹弹层、四边停靠（上 / 下 / 左 / 右）、边缘自动隐藏（关闭 / 智能遮挡 / 始终隐藏）
+- **顶部时间胶囊**：时钟与可选日期星期、单击展开迷你月历；播放音乐时自动拉宽成播放条（专辑封面优先、SMTC 控制、点击切回播放器）
+- **右侧状态胶囊**：设置、电源、后台程序、电量（含详情面板）、WiFi、蓝牙、音量、屏幕亮度（WMI / DDC-CI）、输入法，按可见图标自适应分行
 - **后台程序面板**：列出窗口与托盘程序，一键切前台或结束后台
 - **窗口预览**：悬停缩略图（PrintWindow 静态抓图）
 - **液态玻璃**：透明底板、圆角和双层细边，可正常截图与录屏
-- **启动台**：全屏网格、搜索、分页、文件夹、拖入
+- **启动台**：全屏网格、圆角磁贴、搜索、分页、文件夹、拖入、全局快捷键呼出（默认 `Alt+Space`）与方向键回车直启
 - **系统集成**：开机自启、隐藏原生任务栏、隐藏桌面图标、窗口层级三档
 - **设置页**：五类分栏，改动实时预览、保存落盘
 - **检查更新**：GitHub Releases + 国内镜像兜底，启动静默检查，可跳过版本
@@ -83,7 +83,7 @@ Windows 的原生桌面已经很好用，但视觉语言停在另一个时代。
 
 ```powershell
 dotnet publish .\src\DockSprig.App\DockSprig.App.csproj -c Release -p:DefineConstants=VELOPACK -o .\dist\installed
-vpk pack --packId DockSprig --packTitle DockSprig --packVersion 1.0.0 --packAuthors ShiraiYuzen --packDir .\dist\installed --mainExe DockSprig.exe --runtime win-x64 --channel win-docksprig --icon .\src\DockSprig.App\Assets\DockSprig.ico
+vpk pack --packId DockSprig --packTitle DockSprig --packVersion 1.1.0 --packAuthors ShiraiYuzen --packDir .\dist\installed --mainExe DockSprig.exe --runtime win-x64 --channel win-docksprig --icon .\src\DockSprig.App\Assets\DockSprig.ico
 ```
 
 ### 升级

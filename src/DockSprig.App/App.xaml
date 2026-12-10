@@ -11,7 +11,7 @@
                 <ResourceDictionary Source="Themes/UiControls.xaml" />
 
                 <!-- 当前外观的配色；启动后由 ThemeManager 按设置替换 -->
-                <ResourceDictionary Source="Themes/UiTheme.Liquid.xaml" />
+                <ResourceDictionary Source="Themes/UiTheme.Clear.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <!-- bool → Visibility，风格切换时用 -->

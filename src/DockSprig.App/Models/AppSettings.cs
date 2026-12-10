@@ -64,6 +64,19 @@ public enum DockTopMode
     AlwaysBottom = 2
 }
 
+/// <summary>Dock 与状态胶囊的边缘自动隐藏策略。</summary>
+public enum DockAutoHideMode
+{
+    /// <summary>关闭自动隐藏，一直显示（默认）。</summary>
+    Off = 0,
+
+    /// <summary>仅当活动窗口遮挡或最大化时自动隐藏，鼠标贴近停靠边滑出。</summary>
+    DodgeWindows = 1,
+
+    /// <summary>始终自动隐藏，鼠标贴近停靠边时平滑滑出。</summary>
+    Always = 2
+}
+
 /// <summary>
 /// 用户可调的全部参数。直接双向绑定到设置页，改完立刻生效，不需要重启。
 /// 所有 setter 都做区间收敛，避免手改 JSON 改出负数把界面搞崩。
@@ -97,12 +110,14 @@ public sealed class AppSettings : INotifyPropertyChanged
     private bool _showTrashIcon = true;
     private bool _showBackgroundAppsButton = true;
     private bool _showBatteryPercent;
+    private bool _showBrightnessIcon = true;
     private bool _showComputerIcon = true;
     private bool _showWindowPreviews = true;
 
     /// <summary>预览只显示应用图标、不抓窗口内容（隐私模式）。</summary>
     private bool _previewIconOnly;
     private DockTopMode _topMode = DockTopMode.SinkWhenCovered;
+    private DockAutoHideMode _autoHideMode = DockAutoHideMode.Off;
     private DockEdge _edge = DockEdge.Bottom;
     private double _uiScale = DefaultUiScale();
     private DockPauseMode _pauseMode = DockPauseMode.Never;
@@ -111,6 +126,18 @@ public sealed class AppSettings : INotifyPropertyChanged
 
     /// <summary>是否显示灵动岛（顶部时间胶囊）。</summary>
     private bool _showIsland = true;
+
+    /// <summary>时间形态下是否显示日期与星期。</summary>
+    private bool _islandShowDate;
+
+    /// <summary>时间形态且固定位置时是否点击穿透（默认关闭，方便单击弹日历）。</summary>
+    private bool _islandClickThrough;
+
+    /// <summary>是否启用全局快捷键呼出启动台。</summary>
+    private bool _launchpadHotkeyEnabled = true;
+
+    /// <summary>启动台全局快捷键组合。</summary>
+    private string _launchpadHotkey = "Alt+Space";
 
     /// <summary>灵动岛宽度（DIP），只作用于时间形态；播放形态按内容动态拉长。</summary>
     private double _islandWidth = 88;
@@ -666,6 +693,13 @@ public sealed class AppSettings : INotifyPropertyChanged
         set => Set(ref _showBatteryPercent, value);
     }
 
+    /// <summary>状态胶囊上独立的亮度调节图标。</summary>
+    public bool ShowBrightnessIcon
+    {
+        get => _showBrightnessIcon;
+        set => Set(ref _showBrightnessIcon, value);
+    }
+
     /// <summary>我的电脑（启动台右边那个）。</summary>
     public bool ShowComputerIcon
     {
@@ -697,6 +731,13 @@ public sealed class AppSettings : INotifyPropertyChanged
     {
         get => _topMode;
         set => Set(ref _topMode, value);
+    }
+
+    /// <summary>Dock 与状态胶囊的边缘自动隐藏策略。</summary>
+    public DockAutoHideMode AutoHideMode
+    {
+        get => _autoHideMode;
+        set => Set(ref _autoHideMode, value);
     }
 
     // ---------------- 灵动岛（顶部时间胶囊） ----------------
@@ -760,6 +801,36 @@ public sealed class AppSettings : INotifyPropertyChanged
     {
         get => _islandFixed;
         set => Set(ref _islandFixed, value);
+    }
+
+    /// <summary>时间形态是否同时显示日期与星期。</summary>
+    public bool IslandShowDate
+    {
+        get => _islandShowDate;
+        set => Set(ref _islandShowDate, value);
+    }
+
+    /// <summary>时间形态且固定位置时是否点击穿透。</summary>
+    public bool IslandClickThrough
+    {
+        get => _islandClickThrough;
+        set => Set(ref _islandClickThrough, value);
+    }
+
+    // ---------------- 启动台全局快捷键 ----------------
+
+    /// <summary>是否启用全局快捷键呼出启动台。</summary>
+    public bool LaunchpadHotkeyEnabled
+    {
+        get => _launchpadHotkeyEnabled;
+        set => Set(ref _launchpadHotkeyEnabled, value);
+    }
+
+    /// <summary>启动台全局快捷键（默认 Alt+Space）。</summary>
+    public string LaunchpadHotkey
+    {
+        get => _launchpadHotkey;
+        set => Set(ref _launchpadHotkey, string.IsNullOrWhiteSpace(value) ? "Alt+Space" : value.Trim());
     }
 
     private static double Clamp(double v, double min, double max) =>

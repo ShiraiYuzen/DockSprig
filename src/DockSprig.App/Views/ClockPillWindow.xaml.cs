@@ -1,7 +1,12 @@
+using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using DockSprig.Core;
 using DockSprig.Models;
 using DockSprig.Services;
 
@@ -10,35 +15,36 @@ namespace DockSprig.Views;
 /// <summary>
 /// 顶部胶囊（灵动岛那种），两种形态：
 ///
-/// - **时间**：屏幕上方正中间一小条玻璃，只显示 HH:mm。
+/// - **时间**：屏幕上方正中间一小条玻璃，默认显示 HH:mm，可选显示日期与星期；单击弹出迷你月历。
 /// - **正在播放**：系统里有媒体会话在跑（播放中或暂停）时，胶囊横向拉长，
-///   露出「应用图标 + 曲名 / 歌手 + 上一首 / 播放暂停 / 下一首」。
-///
-/// 数据来自 <see cref="MediaSessionService"/>（SMTC），不是抓窗口标题 ——
-/// 所以 Spotify、网易云、QQ 音乐、浏览器里的歌都能认，切歌也会自己跟上。
-///
-/// **两种形态的鼠标行为不一样**：
-/// 时间是纯展示，`WS_EX_TRANSPARENT` 穿透，点它等于点在下面的窗口上；
-/// 播放形态上有三个按钮，必须收回穿透（但仍是 NOACTIVATE，不抢键盘焦点）。
-///
-/// **不占工作区**：胶囊是浮层，最大化窗口照样铺到屏幕顶边，它只是盖在上面。
+///   露出「专辑封面 / 应用图标 + 曲名 / 歌手 + 上一首 / 播放暂停 / 下一首」，点左侧切回播放器。
 /// </summary>
 public partial class ClockPillWindow : Window
 {
-    /// <summary>胶囊离屏幕顶边的距离（DIP）。</summary>
     private const double TopGap = 6;
 
-    /// <summary>两种形态的默认尺寸。拉长动画就是在这两个宽度之间补间。</summary>
     private const double ClockWidth = 88;
     private const double ClockHeight = 30;
+    private const double ClockWithDateMinWidth = 172;
 
-    /// <summary>播放形态的默认尺寸 = 自动拉长的基准，设置里的「播放宽度 / 播放高度」在此之上调整。</summary>
     private const double PlayerWidthDefault = 256;
     private const double PlayerHeightDefault = 34;
 
-    /// <summary>窗口比胶囊多出来的部分：左右各 10（阴影落点）、上下 6 + 10。</summary>
     private const double ShadowX = 20;
     private const double ShadowY = 16;
+
+    private static readonly CultureInfo ZhCulture = CultureInfo.GetCultureInfo("zh-CN");
+
+    /// <summary>胶囊圆角半径，始终取胶囊高度的一半（真正的胶囊形），XAML 里的玻璃层都绑它。</summary>
+    public static readonly DependencyProperty PillCornerRadiusProperty =
+        DependencyProperty.Register(nameof(PillCornerRadius), typeof(double), typeof(ClockPillWindow),
+            new PropertyMetadata(15.0));
+
+    public double PillCornerRadius
+    {
+        get => (double)GetValue(PillCornerRadiusProperty);
+        set => SetValue(PillCornerRadiusProperty, value);
+    }
 
     private readonly DispatcherTimer _clockTick = new(DispatcherPriority.Background)
     {
@@ -49,19 +55,21 @@ public partial class ClockPillWindow : Window
     private readonly AppSettings _settings;
 
     private DispatcherTimer? _widthTween;
+    private DispatcherTimer? _calendarWatch;
     private MediaSnapshot? _snapshot;
     private bool _showingPlayer;
+    private DateTime _calendarMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
 
-    /// <summary>拖动灵动岛时记下的鼠标起点（屏幕绝对坐标，DIP），用来算位移。</summary>
-    private System.Windows.Point? _dragStart;
+    /// <summary>拖动灵动岛时记下的鼠标起点（屏幕绝对坐标，DIP）。</summary>
+    private Point? _dragStart;
     private double _dragOriginLeft;
     private double _dragOriginTop;
+    private bool _dragMoved;
 
     public ClockPillWindow(AppSettings settings, MediaSessionService media)
     {
         InitializeComponent();
 
-        // 风格（底色 / 边缘光）直接绑设置，改外观时胶囊跟着变
         DataContext = settings;
 
         _media = media;
@@ -74,6 +82,7 @@ public partial class ClockPillWindow : Window
         {
             _clockTick.Stop();
             _widthTween?.Stop();
+            CloseCalendar();
             _media.Changed -= OnMediaChanged;
             _settings.PropertyChanged -= OnSettingChanged;
         };
@@ -85,9 +94,7 @@ public partial class ClockPillWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        // 时间形态默认点击穿透；但「可拖动」时要收回穿透才能接住鼠标。
-        // 固定（默认）→ 穿透，点它等于点在下面的窗口；可拖动 → 不穿透。
-        NonActivatingWindow.Apply(this, clickThrough: _settings.IslandFixed);
+        NonActivatingWindow.Apply(this, clickThrough: ShouldClickThrough());
 
         ApplyCustomSize();
         RefreshClock();
@@ -96,21 +103,32 @@ public partial class ClockPillWindow : Window
 
         _clockTick.Start();
 
-        // 关掉灵动岛：初始化完再隐藏，保证之后重新打开时窗口已经就绪
         if (!_settings.ShowIsland) Visibility = Visibility.Collapsed;
     }
 
-    /// <summary>把自定义宽高套到时间 / 播放两种形态上（时间形态在 SetPillWidth/Height 里收敛到设置值）。</summary>
+    private bool ShouldClickThrough() =>
+        _settings.IslandClickThrough && _settings.IslandFixed && !_showingPlayer;
+
+    private double EffectiveTimeWidth() =>
+        _settings.IslandShowDate
+            ? Math.Max(_settings.IslandWidth, ClockWithDateMinWidth)
+            : _settings.IslandWidth;
+
+    /// <summary>把自定义宽高套到时间 / 播放两种形态上。</summary>
     private void ApplyCustomSize()
     {
-        // 时间 / 播放形态各自有自己的可调尺寸（SetPillWidth/Height 里按形态收敛）
-        SetPillWidth(_showingPlayer ? _settings.IslandPlayerWidth : ClockWidth);
+        SetPillWidth(_showingPlayer ? _settings.IslandPlayerWidth : EffectiveTimeWidth());
         SetPillHeight(_showingPlayer ? _settings.IslandPlayerHeight : ClockHeight);
     }
 
-    private void RefreshClock() => ClockText.Text = DateTime.Now.ToString("HH:mm");
+    private void RefreshClock()
+    {
+        var now = DateTime.Now;
+        ClockText.Text = _settings.IslandShowDate
+            ? now.ToString("M月d日 ddd HH:mm", ZhCulture)
+            : now.ToString("HH:mm");
+    }
 
-    /// <summary>默认位置：水平居中、贴屏幕顶边留 6px。用户拖过（IslandX/IslandY ≥ 0）就停在那。</summary>
     private void PositionTopCenter()
     {
         if (ActualWidth <= 0) return;
@@ -131,7 +149,6 @@ public partial class ClockPillWindow : Window
 
     // ---------------- 正在播放 ----------------
 
-    /// <summary>媒体会话在后台线程上报，切回 UI 线程再动界面。</summary>
     private void OnMediaChanged(MediaSnapshot? snapshot) =>
         Dispatcher.BeginInvoke(new Action(() => ApplySnapshot(snapshot)), DispatcherPriority.Background);
 
@@ -141,7 +158,6 @@ public partial class ClockPillWindow : Window
 
         var hasTrack = snapshot is { Title.Length: > 0 };
 
-        // 内容先刷，形态再切 —— 这样从「时间」直接变成「在播」时不会闪一帧空文本
         if (hasTrack) UpdatePlayer(snapshot!);
 
         if (hasTrack == _showingPlayer) return;
@@ -159,14 +175,26 @@ public partial class ClockPillWindow : Window
             ? Visibility.Collapsed
             : Visibility.Visible;
 
-        if (snapshot.Icon is not null)
+        if (snapshot.Thumbnail is not null)
         {
+            AlbumArtBrush.ImageSource = snapshot.Thumbnail;
+            AlbumArtRect.Visibility = Visibility.Visible;
+            AppIcon.Source = null;
+            AppIcon.Visibility = Visibility.Collapsed;
+            AppIconFallback.Visibility = Visibility.Collapsed;
+        }
+        else if (snapshot.Icon is not null)
+        {
+            AlbumArtBrush.ImageSource = null;
+            AlbumArtRect.Visibility = Visibility.Collapsed;
             AppIcon.Source = snapshot.Icon;
             AppIcon.Visibility = Visibility.Visible;
             AppIconFallback.Visibility = Visibility.Collapsed;
         }
         else
         {
+            AlbumArtBrush.ImageSource = null;
+            AlbumArtRect.Visibility = Visibility.Collapsed;
             AppIcon.Source = null;
             AppIcon.Visibility = Visibility.Collapsed;
             AppIconFallback.Visibility = Visibility.Visible;
@@ -186,9 +214,10 @@ public partial class ClockPillWindow : Window
         PlayPauseButton.ToolTip = playing ? "暂停" : "播放";
     }
 
-    /// <summary>展开：先把内容摆上（透明），把胶囊拉长，拉完再淡入 —— 免得文字溢出到玻璃外面。</summary>
     private void EnterPlayer()
     {
+        CloseCalendar();
+
         PlayerState.BeginAnimation(OpacityProperty, null);
         PlayerState.Opacity = 0;
         PlayerState.Visibility = Visibility.Visible;
@@ -196,13 +225,11 @@ public partial class ClockPillWindow : Window
 
         SetPillHeight(_settings.IslandPlayerHeight);
 
-        // 有按钮了，必须能接收点击
         NonActivatingWindow.SetClickThrough(this, false);
 
         TweenWidth(_settings.IslandPlayerWidth, () => FadeTo(PlayerState, 1, 120));
     }
 
-    /// <summary>收起：先淡出内容，再缩短、还原成时间。</summary>
     private void LeavePlayer()
     {
         FadeTo(PlayerState, 0, 110, () =>
@@ -211,18 +238,13 @@ public partial class ClockPillWindow : Window
             ClockText.Visibility = Visibility.Visible;
             SetPillHeight(ClockHeight);
 
-            // 回到纯展示：固定则重新穿透，可拖动则保持不穿透（要接住鼠标）
-            NonActivatingWindow.SetClickThrough(this, _settings.IslandFixed);
+            NonActivatingWindow.SetClickThrough(this, ShouldClickThrough());
 
             RefreshClock();
-            TweenWidth(ClockWidth);
+            TweenWidth(EffectiveTimeWidth());
         });
     }
 
-    /// <summary>
-    /// 宽度补间。窗口是 SizeToContent，Pill 一变宽窗口跟着长，居中定位在 SizeChanged 里重算，
-    /// 所以看起来就是「从中间往两边拉开」。
-    /// </summary>
     private void TweenWidth(double target, Action? done = null)
     {
         _widthTween?.Stop();
@@ -246,7 +268,7 @@ public partial class ClockPillWindow : Window
         timer.Tick += (_, _) =>
         {
             var t = Math.Clamp((Environment.TickCount64 - started) / 190.0, 0, 1);
-            var eased = 1 - Math.Pow(1 - t, 3);      // ease-out cubic，起步快、收尾稳
+            var eased = 1 - Math.Pow(1 - t, 3);
 
             SetPillWidth(from + (target - from) * eased);
 
@@ -261,11 +283,9 @@ public partial class ClockPillWindow : Window
         _widthTween = timer;
     }
 
-    /// <summary>胶囊宽度和窗口宽度一起改 —— 窗口得给两边各留 10px 的阴影落点。
-    /// 时间形态收敛到 IslandWidth；播放形态用调用方传入的 IslandPlayerWidth。</summary>
     private void SetPillWidth(double width)
     {
-        if (!_showingPlayer) width = _settings.IslandWidth;
+        if (!_showingPlayer) width = EffectiveTimeWidth();
 
         Pill.Width = width;
         Width = width + ShadowX;
@@ -273,11 +293,11 @@ public partial class ClockPillWindow : Window
 
     private void SetPillHeight(double height)
     {
-        // 时间形态用 IslandHeight；播放形态用调用方传入的 IslandPlayerHeight
         if (!_showingPlayer) height = _settings.IslandHeight;
 
         Pill.Height = height;
         Height = height + ShadowY;
+        PillCornerRadius = Math.Max(8, height / 2.0);
     }
 
     private static void FadeTo(UIElement element, double to, int milliseconds, Action? done = null)
@@ -292,13 +312,11 @@ public partial class ClockPillWindow : Window
         element.BeginAnimation(OpacityProperty, animation, HandoffBehavior.SnapshotAndReplace);
     }
 
-    // ---------------- 按钮 ----------------
+    // ---------------- 播放控制与切回播放器 ----------------
 
     private void OnPlayPause(object sender, RoutedEventArgs e)
     {
         _media.TogglePlayPause();
-
-        // 乐观切换字形：真状态要等下一轮轮询（≤600ms），但这 600ms 里按钮不该毫无反应
         SetPlayGlyph(!(_snapshot?.IsPlaying ?? false));
     }
 
@@ -306,26 +324,175 @@ public partial class ClockPillWindow : Window
 
     private void OnNext(object sender, RoutedEventArgs e) => _media.Next();
 
-    // ---------------- 灵动岛：拖动 / 设置响应 ----------------
+    private void OnPlayerInfoClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_dragMoved) return;
+        _media.TryActivatePlayer();
+        e.Handled = true;
+    }
 
-    /// <summary>设置页改了灵动岛相关项，这里实时跟上。</summary>
+    // ---------------- 迷你月历 ----------------
+
+    private void ToggleCalendar()
+    {
+        if (CalendarPopup.IsOpen)
+        {
+            CloseCalendar();
+            return;
+        }
+
+        _calendarMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        RenderCalendar(_calendarMonth);
+
+        CalendarPopup.PlacementTarget = Pill;
+        CalendarPopup.CustomPopupPlacementCallback = (popupSize, targetSize, _) =>
+        {
+            var x = (targetSize.Width - popupSize.Width) / 2;
+            return new[] { new CustomPopupPlacement(new Point(x, targetSize.Height + 6), PopupPrimaryAxis.Horizontal) };
+        };
+        CalendarPopup.IsOpen = true;
+        StartCalendarWatch();
+    }
+
+    private void CloseCalendar()
+    {
+        _calendarWatch?.Stop();
+        _calendarWatch = null;
+        if (CalendarPopup.IsOpen) CalendarPopup.IsOpen = false;
+    }
+
+    private void RenderCalendar(DateTime monthStart)
+    {
+        CalendarMonthText.Text = monthStart.ToString("yyyy年M月", ZhCulture);
+        CalendarTodayFooter.Text = DateTime.Today.ToString("今天 · yyyy年M月d日 dddd", ZhCulture);
+
+        CalendarGrid.Children.Clear();
+
+        var today = DateTime.Today;
+        var daysInMonth = DateTime.DaysInMonth(monthStart.Year, monthStart.Month);
+
+        // 周一 = 0 ... 周日 = 6
+        var offset = ((int)monthStart.DayOfWeek + 6) % 7;
+
+        for (var i = 0; i < offset; i++)
+        {
+            CalendarGrid.Children.Add(new Border { Height = 28 });
+        }
+
+        for (var day = 1; day <= daysInMonth; day++)
+        {
+            var date = new DateTime(monthStart.Year, monthStart.Month, day);
+            var isToday = date == today;
+            var isWeekend = date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+            var cell = new Border
+            {
+                Width = 30,
+                Height = 28,
+                CornerRadius = new CornerRadius(14),
+                Margin = new Thickness(1),
+                Background = isToday
+                    ? new SolidColorBrush(Color.FromRgb(0x2E, 0x8B, 0x92))
+                    : Brushes.Transparent,
+                Child = new TextBlock
+                {
+                    Text = day.ToString(CultureInfo.InvariantCulture),
+                    FontSize = 12,
+                    FontWeight = isToday ? FontWeights.SemiBold : FontWeights.Normal,
+                    Foreground = isToday
+                        ? new SolidColorBrush(Colors.White)
+                        : new SolidColorBrush(isWeekend ? Color.FromRgb(0x9E, 0xD0, 0xD8) : Color.FromRgb(0xF2, 0xF8, 0xF9)),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+
+            CalendarGrid.Children.Add(cell);
+        }
+    }
+
+    private void OnPrevMonth(object sender, RoutedEventArgs e)
+    {
+        _calendarMonth = _calendarMonth.AddMonths(-1);
+        RenderCalendar(_calendarMonth);
+    }
+
+    private void OnNextMonth(object sender, RoutedEventArgs e)
+    {
+        _calendarMonth = _calendarMonth.AddMonths(1);
+        RenderCalendar(_calendarMonth);
+    }
+
+    private void OnTodayMonth(object sender, RoutedEventArgs e)
+    {
+        _calendarMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        RenderCalendar(_calendarMonth);
+    }
+
+    private void StartCalendarWatch()
+    {
+        _calendarWatch?.Stop();
+        _calendarWatch = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(80)
+        };
+
+        _calendarWatch.Tick += (_, _) =>
+        {
+            if (!CalendarPopup.IsOpen)
+            {
+                CloseCalendar();
+                return;
+            }
+
+            var leftDown = (NativeMethods.GetAsyncKeyState(0x01) & 0x8000) != 0;
+            var rightDown = (NativeMethods.GetAsyncKeyState(0x02) & 0x8000) != 0;
+            if (!leftDown && !rightDown) return;
+
+            if (!NativeMethods.GetCursorPos(out var pt)) return;
+            if (IsInsideElement(CalendarPopup.Child as FrameworkElement, pt) || IsInsideElement(Pill, pt)) return;
+
+            CloseCalendar();
+        };
+
+        _calendarWatch.Start();
+    }
+
+    private static bool IsInsideElement(FrameworkElement? element, NativeMethods.POINT screenPoint)
+    {
+        if (element is null || !element.IsVisible || element.ActualWidth <= 0) return false;
+
+        var tl = element.PointToScreen(new Point(0, 0));
+        var dpi = VisualTreeHelper.GetDpi(element);
+        var rect = new Rect(tl.X, tl.Y, element.ActualWidth * dpi.DpiScaleX, element.ActualHeight * dpi.DpiScaleY);
+        return rect.Contains(screenPoint.X, screenPoint.Y);
+    }
+
+    // ---------------- 灵动岛：拖动 / 点击 / 设置响应 ----------------
+
     private void OnSettingChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)
         {
             case nameof(AppSettings.ShowIsland):
-                // 关掉整个隐藏；打开时重新摆好（位置 / 尺寸 / 穿透都按最新设置来）
                 if (!_settings.ShowIsland)
                 {
+                    CloseCalendar();
                     Visibility = Visibility.Collapsed;
                 }
                 else
                 {
                     Visibility = Visibility.Visible;
-                    NonActivatingWindow.SetClickThrough(this, _settings.IslandFixed && !_showingPlayer);
+                    NonActivatingWindow.SetClickThrough(this, ShouldClickThrough());
                     ApplyCustomSize();
                     PositionTopCenter();
                 }
+                break;
+
+            case nameof(AppSettings.IslandShowDate):
+                RefreshClock();
+                ApplyCustomSize();
+                PositionTopCenter();
                 break;
 
             case nameof(AppSettings.IslandWidth):
@@ -342,42 +509,40 @@ public partial class ClockPillWindow : Window
                 break;
 
             case nameof(AppSettings.IslandFixed):
-                // 固定 ↔ 可拖动：切换穿透。播放形态永远要能点按钮，不穿透。
-                NonActivatingWindow.SetClickThrough(this, _settings.IslandFixed && !_showingPlayer);
+            case nameof(AppSettings.IslandClickThrough):
+                NonActivatingWindow.SetClickThrough(this, ShouldClickThrough());
                 break;
         }
     }
 
-    /// <summary>把灵动岛拖到用户松手的位置，坐标写回设置（持久化）。</summary>
-    protected override void OnMouseLeftButtonDown(System.Windows.Input.MouseButtonEventArgs e)
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
-        if (_settings.IslandFixed) return;                 // 固定模式整体不可拖
+        _dragMoved = false;
 
-        // 播放形态下：点在三个按钮上不启动拖动，让按钮正常响应点击
+        if (_settings.IslandFixed) return;
         if (_showingPlayer && IsOnButton(e.OriginalSource)) return;
 
-        // 用「屏幕绝对坐标」记录起点：先 GetPosition(this) 拿到相对窗口的点，
-        // 再 PointToScreen 转成屏幕绝对坐标（DIP）。拖动时窗口会跟着鼠标移动，
-        // 若直接用相对窗口坐标（含 GetPosition(null)，它在 Window 上也是相对窗口），
-        // 移动后基准随之改变，表现为「拖一下就卡住 / 不跟鼠标」。
         _dragStart = PointToScreen(e.GetPosition(this));
         _dragOriginLeft = Left;
         _dragOriginTop = Top;
         CaptureMouse();
     }
 
-    protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+    protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        if (_dragStart is not System.Windows.Point start) return;
+        if (_dragStart is not Point start) return;
 
         var now = PointToScreen(e.GetPosition(this));
-        Left = _dragOriginLeft + (now.X - start.X);
-        Top = _dragOriginTop + (now.Y - start.Y);
+        var dx = now.X - start.X;
+        var dy = now.Y - start.Y;
+        if (Math.Abs(dx) > 4 || Math.Abs(dy) > 4) _dragMoved = true;
+
+        Left = _dragOriginLeft + dx;
+        Top = _dragOriginTop + dy;
     }
 
-    /// <summary>判断鼠标按下点是否落在播放形态的三个按钮（或其子元素）上，避免拖动时误触发按钮。</summary>
     private bool IsOnButton(object? source)
     {
         var d = source as DependencyObject;
@@ -396,28 +561,37 @@ public partial class ClockPillWindow : Window
         return false;
     }
 
-    protected override void OnMouseLeftButtonUp(System.Windows.Input.MouseButtonEventArgs e)
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
-        if (_dragStart is null) return;
 
-        _dragStart = null;
-        ReleaseMouseCapture();
+        if (_dragStart is not null)
+        {
+            _dragStart = null;
+            ReleaseMouseCapture();
 
-        // 松手才把坐标写回设置（相对工作区左上角），并 clamp 进屏幕、重新摆正
-        var wa = SystemParameters.WorkArea;
-        _settings.IslandX = Math.Clamp(Left - wa.Left, 0, wa.Width - ActualWidth);
-        _settings.IslandY = Math.Clamp(Top - wa.Top, 0, wa.Height - ActualHeight);
-        PositionTopCenter();
+            if (_dragMoved)
+            {
+                var wa = SystemParameters.WorkArea;
+                _settings.IslandX = Math.Clamp(Left - wa.Left, 0, wa.Width - ActualWidth);
+                _settings.IslandY = Math.Clamp(Top - wa.Top, 0, wa.Height - ActualHeight);
+                PositionTopCenter();
+                return;
+            }
+        }
+
+        if (!_showingPlayer && !_settings.IslandClickThrough)
+        {
+            ToggleCalendar();
+        }
     }
 
-    /// <summary>恢复默认：位置回到顶部居中，时间形态 88×30、播放形态 256×34（自动拉长基准）。</summary>
     public void ResetIslandPosition()
     {
         _settings.IslandX = -1;
         _settings.IslandY = -1;
-        _settings.IslandWidth = 88;
-        _settings.IslandHeight = 30;
+        _settings.IslandWidth = ClockWidth;
+        _settings.IslandHeight = ClockHeight;
         _settings.IslandPlayerWidth = PlayerWidthDefault;
         _settings.IslandPlayerHeight = PlayerHeightDefault;
 

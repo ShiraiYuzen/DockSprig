@@ -24,7 +24,13 @@ public static class SystemStatus
     [DllImport("kernel32.dll")]
     private static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS status);
 
-    public readonly record struct BatteryInfo(int Percent, bool IsCharging, bool HasBattery);
+    public readonly record struct BatteryInfo(
+        int Percent,
+        bool IsCharging,
+        bool HasBattery,
+        int LifeTimeSeconds = -1,
+        bool IsBatterySaver = false,
+        bool IsPluggedIn = false);
 
     public static BatteryInfo GetBattery()
     {
@@ -34,9 +40,12 @@ public static class SystemStatus
         var percent = status.BatteryLifePercent == 255 ? 100 : status.BatteryLifePercent;
 
         // BatteryFlag 的第 3 位是「正在充电」，ACLineStatus=1 表示接了电源
-        var charging = (status.BatteryFlag & 8) != 0 || status.ACLineStatus == 1;
+        var pluggedIn = status.ACLineStatus == 1;
+        var charging = (status.BatteryFlag & 8) != 0 || pluggedIn;
+        var lifeTime = !charging && status.BatteryLifeTime >= 0 ? status.BatteryLifeTime : -1;
+        var batterySaver = (status.SystemStatusFlag & 1) != 0;
 
-        return new BatteryInfo(percent, charging, hasBattery);
+        return new BatteryInfo(percent, charging, hasBattery, lifeTime, batterySaver, pluggedIn);
     }
 
     // ---------------- WiFi ----------------

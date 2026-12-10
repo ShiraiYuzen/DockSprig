@@ -18,11 +18,23 @@
         TextOptions.TextRenderingMode="ClearType">
 
     <Window.Resources>
+        <!-- 状态胶囊里可点击图标的悬停底板：向外扩一圈，鼠标在图标任何位置上都会亮 -->
+        <Style x:Key="StatusCellBg" TargetType="Border">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Margin" Value="-5,-3" />
+            <Setter Property="Background" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Grid}}"
+                             Value="True">
+                    <Setter Property="Background" Value="#28A8D8E0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <!-- ============ 电源菜单 ============
              原来挂在 Dock 最左边的 Windows 图标上，现在入口搬到状态胶囊。
              和 DockWindow 里那份同一套样式：单行模板 + 白色圆角卡片（系统模板左边会空出一大块）。 -->
         <Style x:Key="PowerMenuItemStyle" TargetType="MenuItem">
-            <Setter Property="Foreground" Value="#1C1C1E" />
+            <Setter Property="Foreground" Value="{DynamicResource MenuFgBrush}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -32,7 +44,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="#14000000" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource MenuHoverBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -49,8 +61,8 @@
                 <ControlTemplate TargetType="ContextMenu">
                     <Border Margin="12" Padding="6"
                             CornerRadius="14"
-                            Background="#FAFFFFFF"
-                            BorderBrush="#1A000000" BorderThickness="1">
+                            Background="{DynamicResource MenuBgBrush}"
+                            BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="1">
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="26" ShadowDepth="5"
                                               Opacity="0.22" Color="#000000" />
@@ -64,7 +76,7 @@
                 <MenuItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <Path Width="18" Height="18" Stretch="Uniform"
-                              Stroke="#3A3A3C" StrokeThickness="1.6"
+                              Stroke="{DynamicResource MenuFgBrush}" StrokeThickness="1.6"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               StrokeLineJoin="Round" Fill="Transparent"
                               Data="M8,10.5V8a4,4 0 0 1 8,0v2.5 M6.6,10.5h10.8a1.6,1.6 0 0 1 1.6,1.6v6.3a1.6,1.6 0 0 1-1.6,1.6H6.6A1.6,1.6 0 0 1 5,18.4v-6.3a1.6,1.6 0 0 1 1.6-1.6z" />
@@ -77,7 +89,7 @@
                 <MenuItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <Path Width="18" Height="18" Stretch="Uniform"
-                              Stroke="#3A3A3C" StrokeThickness="1.6"
+                              Stroke="{DynamicResource MenuFgBrush}" StrokeThickness="1.6"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               StrokeLineJoin="Round" Fill="Transparent"
                               Data="M20.2,14.6A8.6,8.6 0 0 1 9.4,3.8 8.6,8.6 0 1 0 20.2,14.6z" />
@@ -90,7 +102,7 @@
                 <MenuItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <Path Width="18" Height="18" Stretch="Uniform"
-                              Stroke="#3A3A3C" StrokeThickness="1.6"
+                              Stroke="{DynamicResource MenuFgBrush}" StrokeThickness="1.6"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                               StrokeLineJoin="Round" Fill="Transparent"
                               Data="M12,3.4v8.2 M7.3,6.5a7.2,7.2 0 1 0 9.4,0" />
@@ -104,11 +116,11 @@
                     <StackPanel Orientation="Horizontal">
                         <Grid Width="18" Height="18">
                             <Path Stretch="Uniform"
-                                  Stroke="#3A3A3C" StrokeThickness="1.6"
+                                  Stroke="{DynamicResource MenuFgBrush}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   Fill="Transparent"
                                   Data="M13.3,4.5A7.6,7.6 0 1 1 4.9,9.4" />
-                            <Path Fill="#3A3A3C" Data="M12.6,1.9 L17.4,4.5 L12.6,7.1 Z" />
+                            <Path Fill="{DynamicResource MenuFgBrush}" Data="M12.6,1.9 L17.4,4.5 L12.6,7.1 Z" />
                         </Grid>
                         <TextBlock Text="重启" Margin="11,0,14,0" VerticalAlignment="Center" />
                     </StackPanel>
@@ -203,7 +215,7 @@
                           ToolTip="DockSprig 设置"
                           Visibility="{Binding ShowBrandIcon, Converter={StaticResource BoolToVisibility}}"
                           MouseLeftButtonUp="OnBrandClick">
-                        <Rectangle Fill="Transparent" />
+                        <Border Style="{StaticResource StatusCellBg}" />
                         <!-- 玻璃胶囊（描边）+ 三个点，跟 Dock 那块品牌图标的造型对齐 -->
                         <Border CornerRadius="4.75"
                                 BorderBrush="{StaticResource TextOnGlassBrush}"
@@ -227,7 +239,7 @@
                           ToolTip="电源"
                           Visibility="{Binding ShowWindowsIcon, Converter={StaticResource BoolToVisibility}}"
                           MouseLeftButtonUp="OnWindowsClick">
-                        <Rectangle Fill="Transparent" />
+                        <Border Style="{StaticResource StatusCellBg}" />
                         <!-- 四个方块：左上最亮、右下略暗，和 Dock 上那块图标同一套光感 -->
                         <UniformGrid Rows="2" Columns="2"
                                      Width="12.4" Height="12.4"
@@ -251,7 +263,7 @@
                           ToolTip="后台程序"
                           Visibility="{Binding ShowBackgroundAppsButton, Converter={StaticResource BoolToVisibility}}"
                           MouseLeftButtonUp="OnBackgroundClick">
-                        <Rectangle Fill="Transparent" />
+                        <Border Style="{StaticResource StatusCellBg}" />
                         <Path Data="M1,4.6 H9.4 A1,1 0 0 1 10.4,5.6 V11 A1,1 0 0 1 9.4,12 H1 A1,1 0 0 1 0,11 V5.6 A1,1 0 0 1 1,4.6 Z"
                               Stroke="{StaticResource TextOnGlassBrush}" StrokeThickness="1.1"
                               Fill="Transparent" />
@@ -260,40 +272,45 @@
                               Fill="Transparent" />
                     </Grid>
 
-                    <!-- 电量：电池 + 百分比，这块要装两格 -->
-                    <StackPanel x:Name="BatteryPanel" Grid.Column="3" Grid.ColumnSpan="2"
-                                Orientation="Horizontal"
-                                HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Grid Width="22" Height="11" VerticalAlignment="Center">
-                            <Border CornerRadius="3.2"
-                                    BorderBrush="#8CFFFFFF"
-                                    BorderThickness="1" />
+                    <!-- 电量：电池 + 百分比，点开看详情与续航 -->
+                    <Grid x:Name="BatteryPanel" Grid.Column="3" Grid.ColumnSpan="2"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Cursor="Hand" ToolTip="电量详情"
+                          MouseLeftButtonUp="OnBatteryClick">
+                        <Border Style="{StaticResource StatusCellBg}" />
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid Width="22" Height="11" VerticalAlignment="Center">
+                                <Border CornerRadius="3.2"
+                                        BorderBrush="#8CFFFFFF"
+                                        BorderThickness="1" />
 
-                            <Border x:Name="BatteryFill"
-                                    CornerRadius="2"
-                                    Background="#F2FFFFFF"
-                                    HorizontalAlignment="Left"
-                                    VerticalAlignment="Stretch"
-                                    Margin="2"
-                                    Width="0" />
+                                <Border x:Name="BatteryFill"
+                                        CornerRadius="2"
+                                        Background="#F2FFFFFF"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Stretch"
+                                        Margin="2"
+                                        Width="0" />
 
-                            <!-- 充电闪电压在填充层上，和 macOS 一致 -->
-                            <Path x:Name="ChargeBolt"
-                                  Data="M12,1.2 L9,6.4 L11.6,6.4 L10.1,10.9 L15,5.6 L12.2,5.6 Z"
-                                  Fill="#14161A"
-                                  Visibility="Collapsed" />
-                        </Grid>
+                                <!-- 充电闪电压在填充层上，和 macOS 一致 -->
+                                <Path x:Name="ChargeBolt"
+                                      Data="M12,1.2 L9,6.4 L11.6,6.4 L10.1,10.9 L15,5.6 L12.2,5.6 Z"
+                                      Fill="#14161A"
+                                      Visibility="Collapsed" />
+                            </Grid>
 
-                        <!-- 百分比默认不显示（和 macOS 一样只画电池），开关在设置 → 图标 → 状态胶囊 -->
-                        <TextBlock x:Name="BatteryText"
-                                   Text="--"
-                                   Foreground="{StaticResource TextOnGlassBrush}"
-                                   FontSize="11"
-                                   VerticalAlignment="Center"
-                                   Margin="5,0,0,0"
-                                   MinWidth="24"
-                                   Visibility="{Binding ShowBatteryPercent, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
+                            <!-- 百分比默认不显示（和 macOS 一样只画电池），开关在设置 → 图标 → 状态胶囊 -->
+                            <TextBlock x:Name="BatteryText"
+                                       Text="--"
+                                       Foreground="{StaticResource TextOnGlassBrush}"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Margin="5,0,0,0"
+                                       MinWidth="24"
+                                       Visibility="{Binding ShowBatteryPercent, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </Grid>
 
                     <!-- WiFi -->
                     <Grid x:Name="WifiIcon" Grid.Column="5"
@@ -302,6 +319,7 @@
                           Cursor="Hand"
                           ToolTip="WiFi"
                           MouseLeftButtonUp="OnNetworkClick">
+                        <Border Style="{StaticResource StatusCellBg}" />
                         <Path x:Name="WifiWave3"
                               Data="M1.5,5.2 A11,11 0 0 1 15.5,5.2"
                               Stroke="{StaticResource TextOnGlassBrush}" StrokeThickness="1.6"
@@ -334,6 +352,7 @@
                         <ColumnDefinition Width="27" />
                         <ColumnDefinition Width="27" />
                         <ColumnDefinition Width="27" />
+                        <ColumnDefinition Width="27" />
                     </Grid.ColumnDefinitions>
 
                     <!-- 蓝牙 -->
@@ -343,6 +362,7 @@
                           Cursor="Hand"
                           ToolTip="蓝牙"
                           MouseLeftButtonUp="OnBluetoothClick">
+                        <Border Style="{StaticResource StatusCellBg}" />
                         <Path x:Name="BluetoothGlyph"
                               Data="M6.5,1 L6.5,13 M6.5,1 L10,3.8 L3,10.2 M6.5,13 L10,10.2 L3,3.8"
                               Stroke="{StaticResource TextOnGlassBrush}"
@@ -361,6 +381,7 @@
                           Cursor="Hand"
                           ToolTip="音量"
                           MouseLeftButtonUp="OnVolumeClick">
+                        <Border Style="{StaticResource StatusCellBg}" />
                         <Path Data="M1.5,4.6 L4.2,4.6 L7.5,1.6 L7.5,11.4 L4.2,8.4 L1.5,8.4 Z"
                               Fill="{StaticResource TextOnGlassBrush}" />
                         <Path x:Name="VolumeWave1"
@@ -375,15 +396,36 @@
                               Fill="Transparent" />
                     </Grid>
 
+                    <!-- 亮度 -->
+                    <Grid x:Name="BrightnessIcon" Grid.Column="2"
+                          Width="15" Height="15"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Cursor="Hand"
+                          ToolTip="屏幕亮度"
+                          Visibility="{Binding ShowBrightnessIcon, Converter={StaticResource BoolToVisibility}}"
+                          MouseLeftButtonUp="OnBrightnessClick">
+                        <Border Style="{StaticResource StatusCellBg}" />
+                        <Grid Width="13" Height="13" IsHitTestVisible="False">
+                            <Ellipse Width="5.6" Height="5.6"
+                                     Stroke="{StaticResource TextOnGlassBrush}"
+                                     StrokeThickness="1.3"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Path Data="M6.5,0.6 V2.1 M6.5,10.9 V12.4 M0.6,6.5 H2.1 M10.9,6.5 H12.4 M2.3,2.3 L3.4,3.4 M9.6,9.6 L10.7,10.7 M10.7,2.3 L9.6,3.4 M3.4,9.6 L2.3,10.7"
+                                  Stroke="{StaticResource TextOnGlassBrush}"
+                                  StrokeThickness="1.25"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Grid>
+                    </Grid>
+
                     <!-- 输入法状态（中 / 英）：它和后面的键盘布局本来就是两个信息，
                          拆成两格后各自落在网格上，切换输入法也不会再把整行挤歪 -->
-                    <Grid x:Name="InputArea" Grid.Column="2"
+                    <Grid x:Name="InputArea" Grid.Column="3"
                           HorizontalAlignment="Center" VerticalAlignment="Center"
                           MinWidth="11"
                           Cursor="Hand"
                           ToolTip="键盘布局"
                           MouseLeftButtonUp="OnInputClick">
-                        <Rectangle Fill="Transparent" />
+                        <Border Style="{StaticResource StatusCellBg}" />
                         <TextBlock x:Name="InputStateText"
                                    Text="中"
                                    Foreground="{StaticResource TextOnGlassBrush}"
@@ -395,12 +437,12 @@
                     </Grid>
 
                     <!-- 键盘布局：取得到 IME 图标就用图标，取不到退回 EN 文字 -->
-                    <Grid x:Name="LayoutArea" Grid.Column="3"
+                    <Grid x:Name="LayoutArea" Grid.Column="4"
                           HorizontalAlignment="Center" VerticalAlignment="Center"
                           Cursor="Hand"
                           ToolTip="键盘布局"
                           MouseLeftButtonUp="OnInputClick">
-                        <Rectangle Fill="Transparent" />
+                        <Border Style="{StaticResource StatusCellBg}" />
                         <Image x:Name="InputGlyph"
                                Width="14" Height="14"
                                VerticalAlignment="Center"
@@ -424,9 +466,9 @@
            AllowsTransparency="True"
            Placement="Absolute"
            PopupAnimation="Fade">
-        <Border Background="#F21A1D24"
-                CornerRadius="15"
-                BorderBrush="#26FFFFFF"
+        <Border Background="#F0132229"
+                CornerRadius="16"
+                BorderBrush="#4DA8D8E0"
                 BorderThickness="1"
                 Padding="12"
                 Margin="0,0,0,8">

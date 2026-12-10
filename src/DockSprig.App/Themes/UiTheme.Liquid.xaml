@@ -30,6 +30,16 @@
     <SolidColorBrush x:Key="UiDividerBrush" Color="#E4E9F0" />
     <SolidColorBrush x:Key="UiShadowBrush" Color="#000000" />
 
+    <SolidColorBrush x:Key="UiAccentHoverBrush" Color="#0071E3" />
+    <SolidColorBrush x:Key="UiAccentPressedBrush" Color="#0063C8" />
+    <SolidColorBrush x:Key="UiAccentDisabledBrush" Color="#7CB7F5" />
+    <SolidColorBrush x:Key="UiSwitchOnBrush" Color="#34C759" />
+    <SolidColorBrush x:Key="UiTrackBgBrush" Color="#D4DAE4" />
+    <SolidColorBrush x:Key="UiHoverOverlayBrush" Color="#12000000" />
+    <SolidColorBrush x:Key="UiScrollThumbBrush" Color="#38000000" />
+    <SolidColorBrush x:Key="UiScrollThumbHoverBrush" Color="#66000000" />
+    <SolidColorBrush x:Key="MenuSelectedBrush" Color="#260A84FF" />
+
     <!-- 右键菜单 -->
     <SolidColorBrush x:Key="MenuBgBrush" Color="#F7FFFFFF" />
     <SolidColorBrush x:Key="MenuBorderBrush" Color="#3D000000" />

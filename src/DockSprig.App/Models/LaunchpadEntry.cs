@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Media;
+using DockSprig.Services;
 
 namespace DockSprig.Models;
 
@@ -15,6 +15,7 @@ public enum LaunchpadEntryKind
 public sealed class LaunchpadEntry : INotifyPropertyChanged
 {
     private bool _isDropTarget;
+    private bool _isSelected;
 
     public LaunchpadEntryKind Kind { get; init; }
 
@@ -22,6 +23,16 @@ public sealed class LaunchpadEntry : INotifyPropertyChanged
 
     /// <summary>应用图标；文件夹为 null（用 Items 的缩略图代替）。</summary>
     public ImageSource? Icon { get; set; }
+
+    public IconLayout Layout { get; init; } = IconLayout.Fill;
+
+    public Brush? PlateBrush { get; init; }
+
+    public string Initial { get; init; } = "?";
+
+    public bool Fill => Layout == IconLayout.Fill;
+
+    public bool Inset => Layout == IconLayout.Inset;
 
     /// <summary>应用对应的 .lnk / .exe；文件夹为 null。</summary>
     public string? Target { get; init; }
@@ -49,12 +60,35 @@ public sealed class LaunchpadEntry : INotifyPropertyChanged
         }
     }
 
-    public static LaunchpadEntry FromApp(LaunchpadItem item) => new()
+    /// <summary>键盘方向键选中的高亮状态。</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value) return;
+            _isSelected = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+        }
+    }
     {
         Kind = LaunchpadEntryKind.App,
         Name = item.Name,
         Icon = item.Icon,
+        Layout = item.Layout,
+        PlateBrush = item.PlateBrush,
+        Initial = item.Initial,
         Target = item.Target
+    };
+
+    public LaunchpadItem ToItem() => new()
+    {
+        Name = Name,
+        Target = Target ?? string.Empty,
+        Icon = Icon,
+        Layout = Layout,
+        PlateBrush = PlateBrush,
+        Initial = Initial
     };
 
     public static LaunchpadEntry CreateFolder(string name, IEnumerable<LaunchpadItem> items)
