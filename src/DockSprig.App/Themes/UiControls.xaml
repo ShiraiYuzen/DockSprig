@@ -13,22 +13,22 @@
         <Setter Property="Foreground" Value="{DynamicResource MenuFgBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MenuBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="4" />
+        <Setter Property="Padding" Value="5" />
         <Setter Property="HasDropShadow" Value="False" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
                     <Grid>
-                        <Border CornerRadius="12"
+                        <Border CornerRadius="13"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 Padding="{TemplateBinding Padding}"
                                 SnapsToDevicePixels="True">
                             <Border.Effect>
-                                <DropShadowEffect BlurRadius="26" ShadowDepth="6" Direction="270"
-                                                  Opacity="0.28" Color="#000000" />
+                                <DropShadowEffect BlurRadius="20" ShadowDepth="4" Direction="270"
+                                                  Opacity="0.14" Color="#0D262E" />
                             </Border.Effect>
 
                             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
@@ -118,13 +118,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Margin="8,4,8,10" CornerRadius="8" Padding="10,5"
+                    <Border Margin="8,4,8,10" CornerRadius="9" Padding="10,5"
                             Background="{DynamicResource MenuBgBrush}"
                             BorderBrush="{DynamicResource MenuBorderBrush}"
                             BorderThickness="1">
                         <Border.Effect>
-                            <DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270"
-                                              Opacity="0.32" Color="#000000" />
+                            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270"
+                                              Opacity="0.14" Color="#0D262E" />
                         </Border.Effect>
                         <ContentPresenter />
                     </Border>

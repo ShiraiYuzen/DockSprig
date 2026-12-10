@@ -13,12 +13,17 @@ namespace DockSprig.Views;
 /// </summary>
 public partial class MenuBarPanel : UserControl
 {
-    private static readonly Color AccentBright = Color.FromRgb(0x6B, 0xE0, 0xEA);
-    private static readonly Color AccentDot = Color.FromRgb(0x46, 0xC2, 0xCC);
-    private static readonly Color AccentCardBg = Color.FromArgb(0x30, 0x2E, 0x8B, 0x92);
-    private static readonly Color AccentCardHover = Color.FromArgb(0x45, 0x2E, 0x8B, 0x92);
-    private static readonly Color CardIdleBg = Color.FromArgb(0x12, 0xA8, 0xD8, 0xE0);
-    private static readonly Color CardHoverBg = Color.FromArgb(0x26, 0xA8, 0xD8, 0xE0);
+    private static readonly Color AccentBright = Color.FromRgb(0x1E, 0x62, 0x68);
+    private static readonly Color AccentDot = Color.FromRgb(0x26, 0x80, 0x88);
+    private static readonly Color AccentCardBg = Color.FromArgb(0x22, 0x24, 0x67, 0x6D);
+    private static readonly Color AccentCardHover = Color.FromArgb(0x30, 0x24, 0x67, 0x6D);
+    private static readonly Color CardIdleBg = Color.FromArgb(0x0D, 0x24, 0x67, 0x6D);
+    private static readonly Color CardHoverBg = Color.FromArgb(0x1A, 0x24, 0x67, 0x6D);
+    private static readonly Color InkPrimary = Color.FromRgb(0x12, 0x27, 0x2E);
+    private static readonly Color InkSecondary = Color.FromRgb(0x4A, 0x65, 0x6E);
+    private static readonly Color InkTertiary = Color.FromRgb(0x5E, 0x7A, 0x83);
+    private static readonly Color GlyphLit = Color.FromRgb(0x16, 0x31, 0x39);
+    private static readonly Color GlyphDim = Color.FromArgb(0x3A, 0x16, 0x31, 0x39);
 
     public event Action? WifiStateChanged;
     public event Action<int>? VolumeChanged;
@@ -199,7 +204,7 @@ public partial class MenuBarPanel : UserControl
             Text = network.Ssid,
             Foreground = new SolidColorBrush(network.Connected
                 ? AccentBright
-                : Color.FromRgb(0xF2, 0xF2, 0xF2)),
+                : InkPrimary),
             FontSize = 13,
             FontWeight = network.Connected ? FontWeights.SemiBold : FontWeights.Normal,
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -210,7 +215,7 @@ public partial class MenuBarPanel : UserControl
             text.Children.Add(new TextBlock
             {
                 Text = "已连接",
-                Foreground = new SolidColorBrush(Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)),
+                Foreground = new SolidColorBrush(InkSecondary),
                 FontSize = 10.5,
                 Margin = new Thickness(0, 2, 0, 0)
             });
@@ -256,7 +261,7 @@ public partial class MenuBarPanel : UserControl
     /// <summary>加密网络的小锁，和 Windows 列表里那个一样贴在名字左边。</summary>
     private static FrameworkElement CreateLockIcon()
     {
-        var brush = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF));
+        var brush = new SolidColorBrush(Color.FromArgb(0xB3, 0x1A, 0x35, 0x3D));
 
         var canvas = new Canvas
         {
@@ -297,8 +302,8 @@ public partial class MenuBarPanel : UserControl
     /// </summary>
     private static FrameworkElement CreateSignalIcon(int signal)
     {
-        var lit = new SolidColorBrush(Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF));
-        var dim = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
+        var lit = new SolidColorBrush(GlyphLit);
+        var dim = new SolidColorBrush(GlyphDim);
 
         var grid = new Grid
         {
@@ -508,7 +513,7 @@ public partial class MenuBarPanel : UserControl
             leading = new TextBlock
             {
                 Text = layout.Badge,
-                Foreground = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)),
+                Foreground = new SolidColorBrush(GlyphLit),
                 FontSize = 12,
                 MinWidth = 26,
                 TextAlignment = TextAlignment.Center
@@ -529,7 +534,7 @@ public partial class MenuBarPanel : UserControl
             Text = layout.Title,
             Foreground = new SolidColorBrush(layout.IsCurrent
                 ? AccentBright
-                : Color.FromRgb(0xF2, 0xF2, 0xF2)),
+                : InkPrimary),
             FontSize = 12.5,
             TextTrimming = TextTrimming.CharacterEllipsis
         });
@@ -537,7 +542,7 @@ public partial class MenuBarPanel : UserControl
         text.Children.Add(new TextBlock
         {
             Text = layout.Subtitle,
-            Foreground = new SolidColorBrush(Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)),
+            Foreground = new SolidColorBrush(InkSecondary),
             FontSize = 11,
             Margin = new Thickness(0, 1, 0, 0),
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -710,7 +715,7 @@ public partial class MenuBarPanel : UserControl
             Text = device.Name,
             Foreground = new SolidColorBrush(device.Connected
                 ? AccentBright
-                : Color.FromRgb(0xF2, 0xF2, 0xF2)),
+                : InkPrimary),
             FontSize = 13,
             FontWeight = device.Connected ? FontWeights.SemiBold : FontWeights.Normal,
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -719,7 +724,7 @@ public partial class MenuBarPanel : UserControl
         text.Children.Add(new TextBlock
         {
             Text = device.Paired ? (device.Connected ? "已连接" : "未连接") : "未配对",
-            Foreground = new SolidColorBrush(Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)),
+            Foreground = new SolidColorBrush(InkSecondary),
             FontSize = 10.5,
             Margin = new Thickness(0, 2, 0, 0)
         });
@@ -766,7 +771,7 @@ public partial class MenuBarPanel : UserControl
     {
         var brush = new SolidColorBrush(connected
             ? AccentBright
-            : Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF));
+            : GlyphLit);
 
         return new Path
         {
@@ -895,7 +900,7 @@ public partial class MenuBarPanel : UserControl
             Width = 12,
             Height = 12,
             StrokeThickness = 1.5,
-            Stroke = new SolidColorBrush(Color.FromArgb(0xB3, 0xFF, 0xFF, 0xFF)),
+            Stroke = new SolidColorBrush(Color.FromArgb(0x88, 0x1A, 0x35, 0x3D)),
             Fill = device.IsDefault
                 ? new SolidColorBrush(AccentDot)
                 : Brushes.Transparent,
@@ -911,7 +916,7 @@ public partial class MenuBarPanel : UserControl
             Text = device.Name,
             Foreground = new SolidColorBrush(device.IsDefault
                 ? AccentBright
-                : Color.FromRgb(0xF2, 0xF2, 0xF2)),
+                : InkPrimary),
             FontSize = 12.5,
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -927,7 +932,7 @@ public partial class MenuBarPanel : UserControl
     private UIElement CreateHintRow(string text) => new TextBlock
     {
         Text = text,
-        Foreground = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)),
+        Foreground = new SolidColorBrush(InkTertiary),
         FontSize = 12,
         Margin = new Thickness(31, 6, 0, 6)
     };
@@ -1067,7 +1072,7 @@ public partial class MenuBarPanel : UserControl
         text.Children.Add(new TextBlock
         {
             Text = app.Name,
-            Foreground = new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2)),
+            Foreground = new SolidColorBrush(InkPrimary),
             FontSize = 12.5,
             TextTrimming = TextTrimming.CharacterEllipsis
         });
@@ -1075,7 +1080,7 @@ public partial class MenuBarPanel : UserControl
         text.Children.Add(new TextBlock
         {
             Text = DescribeBackground(app),
-            Foreground = new SolidColorBrush(Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)),
+            Foreground = new SolidColorBrush(InkSecondary),
             FontSize = 10.5,
             Margin = new Thickness(0, 1, 0, 0),
             TextTrimming = TextTrimming.CharacterEllipsis
@@ -1116,7 +1121,7 @@ public partial class MenuBarPanel : UserControl
     private static FrameworkElement CreateSwitchHint(bool foreground) => new TextBlock
     {
         Text = foreground ? "已在前台" : "切到前台",
-        Foreground = new SolidColorBrush(Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF)),
+        Foreground = new SolidColorBrush(InkTertiary),
         FontSize = 10.5,
         VerticalAlignment = VerticalAlignment.Center,
         Margin = new Thickness(8, 0, 8, 0)
@@ -1128,7 +1133,7 @@ public partial class MenuBarPanel : UserControl
         {
             Content = "结束",
             Style = (Style)FindResource("LinkButton"),
-            Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x8A)),
+            Foreground = new SolidColorBrush(Color.FromRgb(0xC9, 0x3E, 0x39)),
             FontSize = 11,
             VerticalAlignment = VerticalAlignment.Center,
             Tag = app
@@ -1150,7 +1155,7 @@ public partial class MenuBarPanel : UserControl
         {
             _confirmEnd.Add(app.Pid);
             button.Content = "确认结束";
-            button.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x5A, 0x5A));
+            button.Foreground = new SolidColorBrush(Color.FromRgb(0xB5, 0x2F, 0x2A));
             button.FontWeight = FontWeights.SemiBold;
             return;
         }
@@ -1201,12 +1206,12 @@ public partial class MenuBarPanel : UserControl
             Width = 26,
             Height = 26,
             CornerRadius = new CornerRadius(7),
-            Background = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)),
+            Background = new SolidColorBrush(Color.FromArgb(0x18, 0x24, 0x67, 0x6D)),
             VerticalAlignment = VerticalAlignment.Center,
             Child = new TextBlock
             {
                 Text = app.Name.Length == 0 ? "?" : app.Name[..1].ToUpperInvariant(),
-                Foreground = new SolidColorBrush(Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF)),
+                Foreground = new SolidColorBrush(GlyphLit),
                 FontSize = 12,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
@@ -1394,7 +1399,7 @@ public partial class MenuBarPanel : UserControl
 
         BatteryBarFill.Width = Math.Max(8, 280 * pct / 100.0);
         BatteryBarFill.Background = pct <= 20
-            ? new SolidColorBrush(Color.FromRgb(0xFF, 0x5A, 0x5A))
+            ? new SolidColorBrush(Color.FromRgb(0xD1, 0x43, 0x3E))
             : new SolidColorBrush(AccentDot);
 
         BatterySourceValue.Text = info.IsPluggedIn ? "已接通电源" : "电池供电";

@@ -4,37 +4,40 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- 浅色设置页与透明玻璃共用蓝绿色强调色，菜单保留独立的深色配色。 -->
-    <SolidColorBrush x:Key="UiPageBgBrush" Color="#F6F8F6" />
-    <SolidColorBrush x:Key="UiSidebarBgBrush" Color="#EDF2EF" />
+    <!-- 浅色设置页与冰青薄雾玻璃统一配色 -->
+    <SolidColorBrush x:Key="UiPageBgBrush" Color="#F6FAF9" />
+    <SolidColorBrush x:Key="UiSidebarBgBrush" Color="#EDF4F2" />
     <SolidColorBrush x:Key="UiTabSelectedBrush" Color="#DCECEA" />
-    <SolidColorBrush x:Key="UiContentBgBrush" Color="#F9FBF8" />
+    <SolidColorBrush x:Key="UiContentBgBrush" Color="#F9FCFB" />
     <SolidColorBrush x:Key="UiCardBgBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="UiCardBorderBrush" Color="#D9E5E1" />
-    <SolidColorBrush x:Key="UiTextPrimaryBrush" Color="#18282C" />
-    <SolidColorBrush x:Key="UiTextSecondaryBrush" Color="#42565C" />
-    <SolidColorBrush x:Key="UiTextTertiaryBrush" Color="#52676B" />
+    <SolidColorBrush x:Key="UiCardBorderBrush" Color="#D7E6E2" />
+    <SolidColorBrush x:Key="UiTextPrimaryBrush" Color="#162C33" />
+    <SolidColorBrush x:Key="UiTextSecondaryBrush" Color="#425C63" />
+    <SolidColorBrush x:Key="UiTextTertiaryBrush" Color="#567077" />
     <SolidColorBrush x:Key="UiAccentBrush" Color="#24676D" />
-    <SolidColorBrush x:Key="UiFieldBgBrush" Color="#F0F5F2" />
-    <SolidColorBrush x:Key="UiFieldBorderBrush" Color="#D3E1DC" />
-    <SolidColorBrush x:Key="UiDividerBrush" Color="#DFE9E5" />
-    <SolidColorBrush x:Key="UiShadowBrush" Color="#000000" />
+    <SolidColorBrush x:Key="UiFieldBgBrush" Color="#F0F6F4" />
+    <SolidColorBrush x:Key="UiFieldBorderBrush" Color="#D3E2DE" />
+    <SolidColorBrush x:Key="UiDividerBrush" Color="#DFE9E6" />
+    <SolidColorBrush x:Key="UiShadowBrush" Color="#0D262E" />
 
     <SolidColorBrush x:Key="UiAccentHoverBrush" Color="#1D565C" />
     <SolidColorBrush x:Key="UiAccentPressedBrush" Color="#16454A" />
     <SolidColorBrush x:Key="UiAccentDisabledBrush" Color="#84AEB2" />
     <SolidColorBrush x:Key="UiSwitchOnBrush" Color="#24676D" />
-    <SolidColorBrush x:Key="UiTrackBgBrush" Color="#D3E1DC" />
+    <SolidColorBrush x:Key="UiTrackBgBrush" Color="#D3E2DE" />
     <SolidColorBrush x:Key="UiHoverOverlayBrush" Color="#1224676D" />
     <SolidColorBrush x:Key="UiScrollThumbBrush" Color="#4524676D" />
     <SolidColorBrush x:Key="UiScrollThumbHoverBrush" Color="#7824676D" />
 
-    <!-- 右键菜单 / Tooltip：和 Dock 同色系的深青玻璃 -->
-    <SolidColorBrush x:Key="MenuBgBrush" Color="#EB15242B" />
-    <SolidColorBrush x:Key="MenuBorderBrush" Color="#4DA8D8E0" />
-    <SolidColorBrush x:Key="MenuFgBrush" Color="#F2F7F8" />
-    <SolidColorBrush x:Key="MenuFgDimBrush" Color="#8EAAB2" />
-    <SolidColorBrush x:Key="MenuHoverBrush" Color="#288AD4DC" />
-    <SolidColorBrush x:Key="MenuSelectedBrush" Color="#4A24676D" />
-    <SolidColorBrush x:Key="MenuSeparatorBrush" Color="#2EEAF6F8" />
+    <!-- 右键菜单 / Tooltip：通透浅冰青水晶玻璃 + 深青墨字 -->
+    <LinearGradientBrush x:Key="MenuBgBrush" StartPoint="0,0" EndPoint="0.2,1">
+        <GradientStop Color="#C4F5FBFC" Offset="0" />
+        <GradientStop Color="#ACE4F3F7" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="MenuBorderBrush" Color="#CCFFFFFF" />
+    <SolidColorBrush x:Key="MenuFgBrush" Color="#12272E" />
+    <SolidColorBrush x:Key="MenuFgDimBrush" Color="#4A656E" />
+    <SolidColorBrush x:Key="MenuHoverBrush" Color="#2624676D" />
+    <SolidColorBrush x:Key="MenuSelectedBrush" Color="#3424676D" />
+    <SolidColorBrush x:Key="MenuSeparatorBrush" Color="#2624676D" />
 </ResourceDictionary>

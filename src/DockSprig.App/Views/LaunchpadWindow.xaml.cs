@@ -5,8 +5,10 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using DockSprig.Core;
 using DockSprig.Models;
 using DockSprig.Services;
 
@@ -70,6 +72,8 @@ public partial class LaunchpadWindow : Window
         Top = 0;
         Width = SystemParameters.PrimaryScreenWidth;
         Height = SystemParameters.PrimaryScreenHeight;
+
+        NativeMethods.TryEnableBlurBehind(new WindowInteropHelper(this).Handle);
 
         Activate();
         SearchBox.Focus();

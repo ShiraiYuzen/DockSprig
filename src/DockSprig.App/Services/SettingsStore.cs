@@ -78,6 +78,27 @@ public static class SettingsStore
                 Save(settings);
             }
 
+            // 一次性温和迁移 4：轻盈版「冰青薄雾」默认比例。
+            // 只升级仍停留在 1.0/1.1 旧默认值的参数，用户自己调过的数值原样保留。
+            if (settings.SettingsVersion < 4)
+            {
+                static bool Near(double a, double b) => Math.Abs(a - b) < 0.01;
+
+                if (Near(settings.IconSize, 52)) settings.IconSize = 46;
+                if (Near(settings.IconGap, 6)) settings.IconGap = 8;
+                if (Near(settings.CornerRadius, 26)) settings.CornerRadius = 22;
+                if (Near(settings.MagnifyMaxScale, 1.55)) settings.MagnifyMaxScale = 1.35;
+                if (Near(settings.BottomMargin, 10)) settings.BottomMargin = 12;
+                if (Near(settings.GlassOpacity, 0.26)) settings.GlassOpacity = 0.22;
+                if (Near(settings.IslandWidth, 88)) settings.IslandWidth = 84;
+                if (Near(settings.IslandHeight, 30)) settings.IslandHeight = 26;
+                if (Near(settings.IslandPlayerWidth, 256)) settings.IslandPlayerWidth = 248;
+                if (Near(settings.IslandPlayerHeight, 34)) settings.IslandPlayerHeight = 30;
+
+                settings.SettingsVersion = 4;
+                Save(settings);
+            }
+
             return settings;
         }
         catch (Exception ex)

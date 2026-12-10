@@ -85,18 +85,18 @@ public sealed class AppSettings : INotifyPropertyChanged
 {
     private DockStyle _style = DockStyle.LiquidClear;
     private bool _allowStyleSwitch;
-    private double _glassOpacity = 0.26;
-    private double _iconSize = 52;
+    private double _glassOpacity = 0.22;
+    private double _iconSize = 46;
 
     /// <summary>
     /// 图标太多时的自动收缩系数，由 DockWindow 按屏幕可用跨度现算现设。
     /// 不持久化：换显示器 / 改分辨率 / 删掉几个图标都应该重新算，不该被上次的值绑死。
     /// </summary>
     private double _autoShrinkScale = 1;
-    private double _iconGap = 6;
-    private double _cornerRadius = 26;
-    private double _magnifyMaxScale = 1.55;
-    private double _bottomMargin = 10;
+    private double _iconGap = 8;
+    private double _cornerRadius = 22;
+    private double _magnifyMaxScale = 1.35;
+    private double _bottomMargin = 12;
     private bool _autoStart;
     private bool _hideTaskbar;
     private bool _hideDesktopIcons;
@@ -140,16 +140,16 @@ public sealed class AppSettings : INotifyPropertyChanged
     private string _launchpadHotkey = "Alt+Space";
 
     /// <summary>灵动岛宽度（DIP），只作用于时间形态；播放形态按内容动态拉长。</summary>
-    private double _islandWidth = 88;
+    private double _islandWidth = 84;
 
     /// <summary>灵动岛高度（DIP），只作用于时间形态。</summary>
-    private double _islandHeight = 30;
+    private double _islandHeight = 26;
 
-    /// <summary>灵动岛播放形态宽度（DIP），在自动拉长基准（256）上可调。</summary>
-    private double _islandPlayerWidth = 256;
+    /// <summary>灵动岛播放形态宽度（DIP），在自动拉长基准（248）上可调。</summary>
+    private double _islandPlayerWidth = 248;
 
-    /// <summary>灵动岛播放形态高度（DIP），在自动拉长基准（34）上可调。</summary>
-    private double _islandPlayerHeight = 34;
+    /// <summary>灵动岛播放形态高度（DIP），在自动拉长基准（30）上可调。</summary>
+    private double _islandPlayerHeight = 30;
 
     /// <summary>灵动岛 X（相对工作区左上角，DIP）。-1 表示自动水平居中。</summary>
     private double _islandX = -1;
@@ -232,6 +232,7 @@ public sealed class AppSettings : INotifyPropertyChanged
             if (!Set(ref _glassOpacity, Clamp(value, 0, 1.0))) return;
             OnPropertyChanged(nameof(TintOpacity));
             OnPropertyChanged(nameof(LiquidBaseOpacity));
+            OnPropertyChanged(nameof(PillBaseOpacity));
         }
     }
 
@@ -247,12 +248,8 @@ public sealed class AppSettings : INotifyPropertyChanged
         Math.Min(1, _glassOpacity * (_style == DockStyle.Classic ? 2.1 : 1.0));
 
     /// <summary>
-    /// 液态透明玻璃那层自绘底色的实际不透明度。
-    ///
-    /// 默认外观（LiquidClear）不画 TintOpacity 那层（ShowsTint=false），
-    /// 而是用自己的渐变底色，且这层 alpha 原来是写死的 —— 所以「底板不透明度」
-    /// 滑块在默认外观下完全无效。这里把 GlassOpacity 映射到这一层：
-    /// 0 → 0（完全透明，只剩高光）；0.26（默认）→ 0.4（原观感）；0.95 及以上 → 1.0（最实）。
+    /// 液态透明玻璃那层自绘底色的实际不透明度（用于 Dock）。
+    /// 0 → 0（完全透明，只剩高光）；0.22（默认）→ 0.42（极透水晶感）；1.0 → 1.0。
     /// </summary>
     [JsonIgnore]
     public double LiquidBaseOpacity
@@ -260,10 +257,27 @@ public sealed class AppSettings : INotifyPropertyChanged
         get
         {
             var g = _glassOpacity;
-            var o = g <= 0.26
-                ? g / 0.26 * 0.4
-                : 0.4 + (g - 0.26) * 0.87;
+            var o = g <= 0.22
+                ? g / 0.22 * 0.42
+                : 0.42 + (g - 0.22) / 0.78 * 0.58;
             return Clamp(o, 0.0, 1.0);
+        }
+    }
+
+    /// <summary>
+    /// 状态胶囊 / 灵动岛自绘底色的实际不透明度：
+    /// 通透水晶玻璃（0 → 0.12；默认 0.22 → 0.48；1.0 → 1.0），中心保持清透不发闷。
+    /// </summary>
+    [JsonIgnore]
+    public double PillBaseOpacity
+    {
+        get
+        {
+            var g = _glassOpacity;
+            var o = g <= 0.22
+                ? 0.12 + g / 0.22 * 0.36
+                : 0.48 + (g - 0.22) / 0.78 * 0.52;
+            return Clamp(o, 0.12, 1.0);
         }
     }
 
@@ -569,7 +583,7 @@ public sealed class AppSettings : INotifyPropertyChanged
     public double ExpandReserve => ScaledIconSize * 1.5;
 
     [JsonIgnore]
-    public Thickness DockPaddingThickness => new(SidePadding, 8, SidePadding, 8);
+    public Thickness DockPaddingThickness => new(SidePadding, 7, SidePadding, 7);
 
     [JsonIgnore]
     public double PlusFontSize => Math.Max(14, ScaledIconSize * 0.42);
